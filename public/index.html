@@ -10,7 +10,6 @@
   <meta name="theme-color" content="#121211" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
   <script>
     // Theme before first paint: saved choice, otherwise the system setting.
@@ -50,13 +49,15 @@
     <!-- ======================= SCANNER ======================= -->
     <section class="view active" id="view-scan">
       <div class="hero">
+        <div class="ambient" aria-hidden="true"></div>
+        <svg class="ribbon" viewBox="0 0 700 260" aria-hidden="true"><defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#8fbf9f" stop-opacity="0"/><stop offset=".35" stop-color="#8fbf9f"/><stop offset=".7" stop-color="#a99be0"/><stop offset="1" stop-color="#a99be0" stop-opacity="0"/></linearGradient></defs><path stroke="url(#rb)" d="M0 230 C 160 230, 210 60, 330 70 S 480 250, 560 200 S 650 40, 700 20"/><path stroke="url(#rb)" d="M0 244 C 170 240, 220 80, 336 86 S 486 262, 566 214 S 655 56, 700 36"/></svg>
         <div>
           <p class="eyebrow">Post-quantum scanner <b>·</b> Solana mainnet</p>
-          <h1>Is your Solana wallet <em>ready for Q-Day?</em></h1>
+          <h1><span class="ln"><span>Is your Solana wallet</span></span><span class="ln" style="--d:120ms"><span><em>ready for Q-Day?</em></span></span></h1>
           <p class="lede">Every regular Solana address is an Ed25519 public key, visible to everyone. Qscope checks whether a private key sits behind an address, what a future quantum computer could reach, and what it is worth today, priced live by CoinMarketCap.</p>
           <form class="scanbar" id="scanForm" autocomplete="off">
             <input id="scanInput" spellcheck="false" placeholder="Paste a wallet, PDA or program address" aria-label="Solana address" />
-            <button class="btn" type="submit" id="scanBtn">Scan</button>
+            <button class="btn go" type="submit" id="scanBtn"><span class="lbl">Scan</span><span class="arw" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
           </form>
           <div class="err" id="scanErr"></div>
           <div class="examples">Examples:
@@ -88,7 +89,7 @@
     <section class="view" id="view-eco">
       <div class="sec-head">
         <p class="eyebrow">Solana ecosystem <b>·</b> live from CoinMarketCap</p>
-        <h2><span id="ecoTotal">—</span> <em>moves through Ed25519 signatures today.</em></h2>
+        <h2><span class="ln"><span><span id="ecoTotal">—</span> sits on Solana.</span></span><span class="ln" style="--d:120ms"><span><em>Ed25519 signatures guard it today.</em></span></span></h2>
         <p>Every asset in CoinMarketCap’s Solana Ecosystem category, sized by market cap and shaded by price change. This is the value Solana’s post-quantum upgrade is built to protect.</p>
       </div>
       <div class="controls">
@@ -108,7 +109,7 @@
     <section class="view" id="view-market">
       <div class="sec-head">
         <p class="eyebrow">Market context <b>·</b> live from CoinMarketCap</p>
-        <h2>Prices move every day. <em>The cryptography plan doesn’t.</em></h2>
+        <h2><span class="ln"><span>Prices move every day.</span></span><span class="ln" style="--d:120ms"><span><em>The cryptography plan doesn’t.</em></span></span></h2>
         <p>Market mood, Solana’s performance and the wider market, next to the facts about quantum risk.</p>
       </div>
       <div class="mk-grid" id="marketGrid"><div class="skeleton"></div></div>
@@ -118,7 +119,7 @@
     <section class="view" id="view-roadmap">
       <div class="sec-head">
         <p class="eyebrow">Solana <b>·</b> post-quantum roadmap</p>
-        <h2>The upgrade has <em>a date.</em></h2>
+        <h2><span class="ln"><span>The upgrade has</span></span><span class="ln" style="--d:120ms"><span><em>a date: 31 March 2027.</em></span></span></h2>
         <p>On 3 December 2026 the Solana Foundation set two targets: post-quantum protection for assets on mainnet by 31 March 2027, and post-quantum consensus by the end of 2027.</p>
         <div class="countdown" id="countdown"></div>
       </div>

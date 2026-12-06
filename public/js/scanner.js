@@ -1,7 +1,7 @@
-import { $, esc, short, money, num, pct, pctClass, fitCanvas, untilDeadline, store, toast, currency } from './util.js';
+import { $, esc, short, money, num, pct, pctClass, fitCanvas, untilDeadline, store, toast, currency, countUp } from './util.js';
 import { scan } from './api.js';
 import { ink } from './theme.js';
-import { openDrawer } from './ui.js';
+import { openDrawer, reveal } from './ui.js';
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 let last = null;
@@ -34,12 +34,12 @@ export async function runScan(address) {
   }
   const btn = $('#scanBtn');
   btn.disabled = true;
-  btn.textContent = 'Scanning…';
+  btn.querySelector('.lbl').textContent = 'Scanning…';
   $('#report').innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:140px"></div>';
   $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
   const data = await scan(address).catch((e) => ({ ok: false, error: e.message }));
   btn.disabled = false;
-  btn.textContent = 'Scan';
+  btn.querySelector('.lbl').textContent = 'Scan';
   if (!data.ok) {
     $('#report').innerHTML = '';
     $('#scanErr').textContent = data.error || 'Scan failed. Try again.';
@@ -83,14 +83,14 @@ function render(d, scroll) {
       <p class="note">${esc(d.note || '')}</p>
       <div class="readiness">
         <div class="row"><span class="label">Post-quantum readiness</span><b>${score} / 3</b></div>
-        <div class="segs">${checks.map((c) => `<i class="${c[0] === true ? 'on' : c[0] === null ? 'wait' : ''}"></i>`).join('')}</div>
+        <div class="segs">${checks.map((c, i) => `<i class="${c[0] === true ? 'on' : c[0] === null ? 'wait' : ''}" style="--d:${400 + i * 220}ms"></i>`).join('')}</div>
       </div>
     </div>
 
     <div class="card value">
       <div>
         <div class="label">${exposed ? 'Value at risk on Q-Day' : 'Value held'}</div>
-        <div class="big ${exposed ? '' : ''}">${money(total)}</div>
+        <div class="big" id="vBig">${money(total)}</div>
         <div class="sub">${exposed ? 'Everything here is controlled by an Ed25519 key.' : 'Not reachable through a stolen key; check who controls this program.'} ${priced.length} asset${priced.length === 1 ? '' : 's'} priced by CoinMarketCap${d.unpricedCount ? `, ${d.unpricedCount} unlisted` : ''}.</div>
       </div>
       <div class="kv">
@@ -131,6 +131,11 @@ function render(d, scroll) {
   };
   $('#dlReport').onclick = () => downloadReport(d, score);
   drawCurve($('#curveCv'), d);
+  reveal($('#report'), '.card, .report-head');
+  if (scroll) countUp($('#vBig'), total, { ms: 1400, fmt: money });
+  requestAnimationFrame(() => setTimeout(() => {
+    $('#report').querySelectorAll('circle.arc').forEach((c) => c.setAttribute('stroke-dasharray', `${c.dataset.len} ${2 * Math.PI * 70}`));
+  }, 350));
   if (scroll) $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -156,7 +161,7 @@ const logo = (a) => `<span class="lg">${a.logo ? `<img src="${esc(a.logo)}" alt=
 function holdingsTable(assets, total) {
   if (!assets.length) return '<p class="muted">No SOL or tokens in this account.</p>';
   return `<div class="table-wrap"><table><thead><tr><th>Asset</th><th class="r">Amount</th><th class="r">Price</th><th class="r">24h</th><th class="r">7d</th><th class="r">30d</th><th class="r">Value</th></tr></thead><tbody>
-    ${assets.slice(0, 15).map((a, i) => `<tr class="click" data-i="${i}">
+    ${assets.slice(0, 15).map((a, i) => `<tr class="click row-in" data-i="${i}" style="--d:${200 + i * 45}ms">
       <td><div class="tok">${logo(a)}<div><b>${esc(a.symbol)}</b><small>${esc(a.name)}</small>${total && a.usd ? `<div class="share" style="width:${Math.max(4, (a.usd / total) * 100)}%"></div>` : ''}</div></div></td>
       <td class="r">${num(a.amount)}</td>
       <td class="r">${a.price != null ? money(a.price) : '—'}</td>
@@ -191,7 +196,7 @@ function composition(priced, total) {
   let off = 0;
   const arcs = rows.map(([k, v]) => {
     const len = (v / total) * C;
-    const s = `<circle r="${R}" cx="85" cy="85" fill="none" stroke="${col[k]}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"/>`;
+    const s = `<circle class="arc" data-len="${Math.max(0, len - 2)}" r="${R}" cx="85" cy="85" fill="none" stroke="${col[k]}" stroke-width="16" stroke-dasharray="0 ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"/>`;
     off += len;
     return s;
   });
@@ -318,12 +323,12 @@ async function downloadReport(d, score) {
   x.fillStyle = d.verdict === 'exposed' ? risk : safe;
   x.font = '500 16px Geist Mono, monospace';
   x.fillText((d.verdict === 'exposed' ? '● EXPOSED ON Q-DAY' : d.verdict === 'protected' ? '● QUANTUM PROTECTED' : '● NO PRIVATE KEY').toString(), 64, 170);
-  x.fillStyle = fg; x.font = '400 72px Instrument Serif, Georgia, serif'; x.fillText(d.title, 64, 250);
+  x.fillStyle = fg; x.font = '300 68px Geist, sans-serif'; x.fillText(d.title, 64, 250);
   x.fillStyle = mu; x.font = '400 20px Geist Mono, monospace'; x.fillText(short(d.address, 8), 64, 295);
   x.fillStyle = mu; x.font = '500 14px Geist Mono, monospace';
   x.fillText(d.verdict === 'exposed' ? 'VALUE AT RISK ON Q-DAY' : 'VALUE HELD', 64, 380);
   x.fillText('PQ READINESS', 560, 380);
-  x.fillStyle = fg; x.font = '400 64px Instrument Serif, Georgia, serif';
+  x.fillStyle = fg; x.font = '300 60px Geist, sans-serif';
   x.fillText(money(d.totalUsd || 0), 64, 450);
   x.fillText(`${score} / 3`, 560, 450);
   x.fillStyle = mu; x.font = '400 17px Geist, sans-serif';

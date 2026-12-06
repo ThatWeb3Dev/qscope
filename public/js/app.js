@@ -1,8 +1,8 @@
 import { $, $$, store, setCurrency, toast } from './util.js';
 import { applyTheme, toggleTheme, isLight } from './theme.js';
-import { initDrawer, openDrawer } from './ui.js';
+import { initDrawer, openDrawer, reveal, playHeadlines } from './ui.js';
 import { renderHood, convert } from './api.js';
-import { drawHero } from './halftone.js';
+import { startHero, drawHero } from './halftone.js';
 import { initScanner, runScan } from './scanner.js';
 import { initEcosystem, onShowEcosystem } from './ecosystem.js';
 import { initMarket, onShowMarket } from './market.js';
@@ -17,7 +17,9 @@ function go(view) {
   if (view !== 'scan') history.replaceState(null, '', `#${view}`);
   else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo({ top: 0 });
-  if (view === 'scan') requestAnimationFrame(() => drawHero($('#heroArt')));
+  const el = $(`#view-${view}`);
+  playHeadlines(el);
+  reveal(el);
   if (view === 'eco') onShowEcosystem();
   if (view === 'market') onShowMarket();
   if (view === 'roadmap') onShowRoadmap();
@@ -34,7 +36,7 @@ document.addEventListener('click', (e) => {
 // theme
 applyTheme(isLight() ? 'light' : 'dark');
 $('#themeBtn').addEventListener('click', toggleTheme);
-addEventListener('qs-theme', () => drawHero($('#heroArt')));
+addEventListener('qs-theme', () => drawHero());
 
 // currency
 const sel = $('#currency');
@@ -63,8 +65,7 @@ initEcosystem();
 initMarket();
 initRoadmap();
 
-let rt;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => drawHero($('#heroArt')), 150); });
+startHero($('#heroArt'));
 
 // deep links: /?a=<address> runs a scan, #eco / #market / #roadmap open a section
 const params = new URLSearchParams(location.search);

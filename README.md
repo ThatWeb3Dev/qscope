@@ -67,7 +67,7 @@ const solJson = await cmc.get('/v2/cryptocurrency/quotes/latest', { slug: 'solan
 
 ## Tech stack
 
-Plain HTML, CSS and JavaScript modules (no framework), Vercel serverless functions, `@noble/curves` for the Ed25519 on-curve check, Solana JSON-RPC, CoinMarketCap API. Fonts: Geist, Geist Mono, Instrument Serif (all OFL, self-hosted).
+Plain HTML, CSS and JavaScript modules (no framework), Vercel serverless functions, `@noble/curves` for the Ed25519 on-curve check, Solana JSON-RPC, CoinMarketCap API. Fonts: Geist and Geist Mono (OFL, self-hosted).
 
 ## Run it
 

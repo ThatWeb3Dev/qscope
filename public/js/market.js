@@ -1,5 +1,6 @@
 // Market view: Fear & Greed, SOL performance, global metrics, CMC100, and quantum facts.
-import { $, esc, money, pct, pctClass, fitCanvas, untilDeadline } from './util.js';
+import { $, esc, money, pct, pctClass, fitCanvas, untilDeadline, countUp } from './util.js';
+import { reveal } from './ui.js';
 import { market } from './api.js';
 import { ink } from './theme.js';
 
@@ -46,7 +47,7 @@ function render() {
     <div class="card gauge">
       <div class="label" style="text-align:left">Fear &amp; Greed · CoinMarketCap</div>
       <canvas id="gaugeCv"></canvas>
-      <div class="val">${fg ? Math.round(fg.value) : '—'}</div>
+      <div class="val" id="fgVal">${fg ? Math.round(fg.value) : '—'}</div>
       <div class="lab">${esc(fg?.label || 'Unavailable')}</div>
       ${data.fearGreedHistory?.length ? spark(data.fearGreedHistory.map((d) => d.value)) + `<div class="muted mono" style="font-size:11px">last ${data.fearGreedHistory.length} days</div>` : ''}
     </div>
@@ -55,16 +56,21 @@ function render() {
       <div class="price">${money(s?.price)}</div>
       <div class="bars">${perf.map(([k, v]) => {
         const wPct = (Math.abs(v) / maxAbs) * 50;
-        return `<div class="b"><span class="muted">${k}</span><div class="track"><div class="fill" style="${v >= 0 ? `left:50%` : `right:50%`};width:${wPct}%;background:var(--${v >= 0 ? 'safe' : 'risk'})"></div></div><span class="r ${pctClass(v)}">${pct(v)}</span></div>`;
+        return `<div class="b"><span class="muted">${k}</span><div class="track"><div class="fill" data-w="${wPct}" style="${v >= 0 ? `left:50%` : `right:50%`};width:0%;background:var(--${v >= 0 ? 'safe' : 'risk'})"></div></div><span class="r ${pctClass(v)}">${pct(v)}</span></div>`;
       }).join('')}</div>
       <div class="kv" style="margin-top:18px"><div><div class="k">Market cap</div><div class="v">${money(s?.marketCap, { compact: true })}</div></div><div><div class="k">Volume 24h</div><div class="v">${money(s?.volume24h, { compact: true })}</div></div></div>
     </div>
     <div class="mk-stats">${tiles.map(([k, v, d]) => `<div class="card stat"><div class="label">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('')}</div>
     <div class="card mood">Market mood is <b>${esc(fg?.label || 'unknown')}</b>${s?.change24h != null ? ` and SOL is ${pct(s.change24h)} today` : ''}. Prices move for many reasons; a working quantum attack is not one of them. <b>The post-quantum timeline has not changed.</b></div>
     <div class="facts2">${FACTS.map(([c, t]) => `<div class="card fact"><div class="label">Claim</div><div class="claim">${esc(c)}</div><div class="truth">${esc(t)}</div><div class="src">Source: solana.com/news, Dec 2026</div></div>`).join('')}</div>`;
+  reveal($('#marketGrid'), '.card');
+  setTimeout(() => $('#marketGrid').querySelectorAll('.fill').forEach((f) => (f.style.width = `${f.dataset.w}%`)), 300);
+  if (fg) countUp($('#fgVal'), fg.value, { ms: 1400, fmt: (x) => String(Math.round(x)) });
+  sweep = performance.now();
   drawGauge();
 }
 
+let sweep = 0;
 function spark(vals) {
   const w = 300, h = 56;
   const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * w).toFixed(1)},${(h - (v / 100) * h).toFixed(1)}`);
@@ -77,7 +83,8 @@ function drawGauge() {
   const { ctx, w, h } = fitCanvas(canvas);
   if (w < 40) return;
   const c = ink();
-  const v = data.fearGreed.value;
+  const k = Math.min(1, (performance.now() - sweep) / 1400);
+  const v = data.fearGreed.value * (1 - Math.pow(1 - k, 3));
   const cx = w / 2, cy = h * 0.82, r = Math.min(w * 0.46, h * 0.76);
   ctx.clearRect(0, 0, w, h);
   // 50 fine engraved ticks; the filled part shows the reading
@@ -85,7 +92,8 @@ function drawGauge() {
     const a = Math.PI + (i / 50) * Math.PI;
     const on = i / 50 <= v / 100;
     const len = i % 5 === 0 ? 16 : 10;
-    ctx.strokeStyle = on ? (v < 45 ? c.risk : v > 55 ? c.safe : c.text2) : c.line;
+    const fv = data.fearGreed.value;
+    ctx.strokeStyle = on ? (fv < 45 ? c.risk : fv > 55 ? c.safe : c.text2) : c.line;
     ctx.lineWidth = i % 5 === 0 ? 2 : 1.4;
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * (r - len), cy + Math.sin(a) * (r - len));
@@ -106,4 +114,5 @@ function drawGauge() {
   ctx.fillStyle = c.muted;
   ctx.textAlign = 'left'; ctx.fillText('FEAR', cx - r, cy + 18);
   ctx.textAlign = 'right'; ctx.fillText('GREED', cx + r, cy + 18);
+  if (k < 1) requestAnimationFrame(drawGauge);
 }

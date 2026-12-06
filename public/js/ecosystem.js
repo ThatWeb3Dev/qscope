@@ -1,6 +1,7 @@
 // Ecosystem view: squarified treemap of CoinMarketCap's Solana Ecosystem category, plus movers tables.
 import { $, $$, esc, money, pct, pctClass, untilDeadline } from './util.js';
 import { ecosystem } from './api.js';
+import { reveal } from './ui.js';
 
 const STABLES = new Set(['USDC', 'USDT', 'PYUSD', 'USDS', 'FDUSD', 'DAI', 'USDE', 'EURC', 'USDG', 'USD1', 'USDY', 'SUSD', 'UXD', 'USDH']);
 let data = null;
@@ -67,7 +68,7 @@ function draw() {
       const area = r.w * r.h;
       const big = area > 22000, mid = area > 6000, tiny = r.w < 46 || r.h < 34;
       return `<a class="tile" href="https://coinmarketcap.com/currencies/${esc(c.slug)}/" target="_blank" rel="noopener" data-i="${i}"
-        style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:${tileColor(v)}">
+        style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:${tileColor(v)};--d:${Math.min(i * 14, 600)}ms">
         ${tiny ? '' : `<div class="t-in">
           ${big && c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" onerror="this.remove()"/>` : ''}
           <b style="font-size:${big ? 22 : mid ? 15 : 12}px">${esc(c.symbol)}</b>
@@ -99,6 +100,7 @@ function draw() {
       <td class="r">${col === 'vol' ? money(c.volume24h, { compact: true }) : money(c.price)}</td>
       <td class="r ${col === 'vol' ? '' : pctClass(c[metric])}">${col === 'vol' ? pct(c.change24h) : pct(c[metric])}</td></tr>`).join('')}</tbody></table></div>`;
   $('#movers').innerHTML = table(`Top gainers · ${span}`, gainers) + table(`Top losers · ${span}`, losers) + table('Most traded · 24h volume', traded, 'vol');
+  reveal($('#view-eco'), '.stat, .movers .card');
   $('#ecoSource').textContent = `Source: CoinMarketCap · ${data.categoryName}${data.source === 'listings' ? ' (fallback)' : ''} · size = market cap, shade = ${span} change. Click a tile to open it on CoinMarketCap.`;
 }
 
