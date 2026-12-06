@@ -80,3 +80,22 @@ export function untilDeadline() {
   const s = Math.floor(ms / 1000);
   return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
+
+// ---------- Display currency (USD by default, converted with CoinMarketCap's price-conversion) ----------
+const SYMBOLS = { USD: '$', INR: '₹', EUR: '€', GBP: '£', JPY: '¥', AED: 'AED ', SGD: 'S$' };
+export const currency = { code: 'USD', rate: 1 };
+export function setCurrency(code, rate) {
+  currency.code = code;
+  currency.rate = rate;
+  window.dispatchEvent(new CustomEvent('qs-currency'));
+}
+// money(): a USD amount shown in the chosen currency.
+export function money(v, { compact = false } = {}) {
+  if (v == null || Number.isNaN(v)) return '—';
+  const x = v * currency.rate;
+  const sym = SYMBOLS[currency.code] || '';
+  if (compact && Math.abs(x) >= 1e6) return sym + Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(x);
+  const digits = Math.abs(x) >= 1 ? 2 : Math.abs(x) >= 0.01 ? 4 : 8;
+  return sym + x.toLocaleString('en-US', { minimumFractionDigits: Math.min(2, digits), maximumFractionDigits: digits });
+}
+export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

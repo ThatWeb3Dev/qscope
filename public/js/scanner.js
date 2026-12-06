@@ -1,254 +1,345 @@
-import { $, esc, short, usd, num, pct, pctClass, fitCanvas, countUp, clamp, easeOut, untilDeadline } from './util.js';
+import { $, esc, short, money, num, pct, pctClass, fitCanvas, untilDeadline, store, toast, currency } from './util.js';
 import { scan } from './api.js';
 import { ink } from './theme.js';
+import { openDrawer } from './ui.js';
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-let anims = [];
+let last = null;
 
 export function initScanner() {
   $('#scanForm').addEventListener('submit', (e) => {
     e.preventDefault();
     runScan($('#scanInput').value.trim());
   });
+  document.querySelectorAll('.examples [data-addr]').forEach((b) => b.addEventListener('click', () => runScan(b.dataset.addr)));
+  $('#pasteBtn').addEventListener('click', async () => {
+    try {
+      $('#scanInput').value = (await navigator.clipboard.readText()).trim();
+      $('#scanInput').focus();
+    } catch {
+      toast('Clipboard is blocked here. Paste with Cmd/Ctrl + V.');
+    }
+  });
+  addEventListener('qs-currency', () => last && render(last, false));
+  addEventListener('qs-theme', () => last && drawCurve($('#curveCv'), last));
+  renderRecent();
 }
 
 export async function runScan(address) {
   $('#scanInput').value = address;
   $('#scanErr').textContent = '';
   if (!ADDR_RE.test(address)) {
-    $('#scanErr').textContent = 'Enter a valid Solana address (32 to 44 base58 characters).';
+    $('#scanErr').textContent = 'That is not a Solana address. It should be 32 to 44 base58 characters.';
     return;
   }
-  anims.forEach((a) => (a.alive = false));
-  anims = [];
-  const report = $('#report');
-  report.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:160px"></div>';
+  const btn = $('#scanBtn');
+  btn.disabled = true;
+  btn.textContent = 'Scanning…';
+  $('#report').innerHTML = '<div class="skeleton"></div><div class="skeleton" style="height:140px"></div>';
+  $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
   const data = await scan(address).catch((e) => ({ ok: false, error: e.message }));
+  btn.disabled = false;
+  btn.textContent = 'Scan';
   if (!data.ok) {
-    report.innerHTML = '';
-    $('#scanErr').textContent = data.error || 'Scan failed.';
+    $('#report').innerHTML = '';
+    $('#scanErr').textContent = data.error || 'Scan failed. Try again.';
     return;
   }
-  render(data);
+  last = data;
+  history.replaceState(null, '', `/?a=${data.address}`);
+  remember(data);
+  render(data, true);
 }
 
-function render(d) {
+// ---------------------------------------------------------------- report
+function render(d, scroll) {
   const exposed = d.verdict === 'exposed';
   const total = d.totalUsd || 0;
-  const { d: days } = untilDeadline();
+  const priced = (d.assets || []).filter((a) => a.price != null);
+  const w24 = weighted(priced, 'change24h'), w7 = weighted(priced, 'change7d');
+  const top = priced[0];
+  const days = untilDeadline().d;
   const checks = [
-    [d.onCurve ? 'no' : 'yes', d.onCurve ? 'Address is a point on the Ed25519 curve, so it is a usable public key' : 'Address is off the Ed25519 curve'],
-    [exposed ? 'no' : 'yes', exposed ? 'A private key exists and can sign for this account' : 'No private key can sign for this account directly'],
-    [d.verdict === 'protected' ? 'yes' : 'no', d.verdict === 'protected' ? 'Guarded by a hash-based signature program' : 'Not guarded by a post-quantum signature scheme'],
-    ['wait', `Post-quantum recovery key: registration opens with Solana’s recovery-key program (target Q1 2027, ${days} days left)`],
+    [!exposed, exposed ? 'A private key exists for this address (it is a point on the Ed25519 curve)' : 'No private key exists for this address'],
+    [d.verdict === 'protected', d.verdict === 'protected' ? 'Guarded by a hash-based signature program' : 'Not guarded by a post-quantum signature scheme'],
+    [null, `Post-quantum recovery key: registration opens with Solana’s recovery-key program (target Q1 2027, ${days} days)`],
   ];
+  const score = checks.filter((c) => c[0] === true).length;
 
   $('#report').innerHTML = `
-    <div class="panel verdict">
-      <canvas id="ringCv"></canvas>
-      <div>
-        <span class="badge ${d.verdict}">${d.verdict === 'exposed' ? 'Exposed on Q-Day' : d.verdict === 'protected' ? 'Quantum protected' : 'Shielded · no key'}</span>
-        <h3>${esc(d.title)}</h3>
-        <p>${esc(d.why)}</p>
-        <p class="note">${esc(d.note || '')}</p>
+    <div class="report-head">
+      <div><div class="label">Scan report · ${new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</div><div class="addr">${esc(d.address)}</div></div>
+      <div class="acts">
+        <button class="btn ghost sm" id="copyLink">Copy link</button>
+        <button class="btn ghost sm" id="dlReport">Download report</button>
+        <a class="btn ghost sm" href="https://solscan.io/account/${esc(d.address)}" target="_blank" rel="noopener" style="text-decoration:none">Solscan ↗</a>
       </div>
     </div>
-    <div class="panel exposure">
-      <div>
-        <div class="k">Value at risk on Q-Day (simulated)</div>
-        <div class="big ${exposed ? 'down' : 'up'}" id="riskAmt">${exposed ? '$0' : '$0.00'}</div>
-        <div class="muted mono" style="font-size:12px;margin-top:4px">${exposed ? `of ${usd(total)} held, priced by CoinMarketCap` : `${usd(total)} held, not reachable through a stolen key`}</div>
+
+    <div class="card verdict">
+      <span class="pill ${d.verdict}"><i></i>${d.verdict === 'exposed' ? 'Exposed on Q-Day' : d.verdict === 'protected' ? 'Quantum protected' : 'No private key'}</span>
+      <h2>${esc(d.title)}</h2>
+      <p>${esc(d.why)}</p>
+      <p class="note">${esc(d.note || '')}</p>
+      <div class="readiness">
+        <div class="row"><span class="label">Post-quantum readiness</span><b>${score} / 3</b></div>
+        <div class="segs">${checks.map((c) => `<i class="${c[0] === true ? 'on' : c[0] === null ? 'wait' : ''}"></i>`).join('')}</div>
       </div>
-      <ul class="checks">${checks.map(([s, t]) => `<li><span class="ic ${s}">${s === 'yes' ? '✓' : s === 'no' ? '✕' : '…'}</span><span>${esc(t)}</span></li>`).join('')}</ul>
     </div>
-    <div class="panel anatomy">
-      <h4>Key anatomy</h4>
-      <canvas id="curveCv"></canvas>
-      <div class="hex">pubkey (hex): ${esc(d.publicKeyHex)}</div>
-      <div class="hex">owner: ${esc(ownerName(d.account?.owner))}${d.account?.executable ? ' · executable' : ''}</div>
+
+    <div class="card value">
+      <div>
+        <div class="label">${exposed ? 'Value at risk on Q-Day' : 'Value held'}</div>
+        <div class="big ${exposed ? '' : ''}">${money(total)}</div>
+        <div class="sub">${exposed ? 'Everything here is controlled by an Ed25519 key.' : 'Not reachable through a stolen key; check who controls this program.'} ${priced.length} asset${priced.length === 1 ? '' : 's'} priced by CoinMarketCap${d.unpricedCount ? `, ${d.unpricedCount} unlisted` : ''}.</div>
+      </div>
+      <div class="kv">
+        <div><div class="k">24h, weighted</div><div class="v ${pctClass(w24)}">${pct(w24)}</div></div>
+        <div><div class="k">7d, weighted</div><div class="v ${pctClass(w7)}">${pct(w7)}</div></div>
+        <div><div class="k">Largest position</div><div class="v">${top ? `${esc(top.symbol)} · ${total ? Math.round((top.usd / total) * 100) : 0}%` : '—'}</div></div>
+        <div><div class="k">SOL balance</div><div class="v">${num(d.sol || 0)}</div></div>
+      </div>
     </div>
-    <div class="panel holdings">
-      <h4>Holdings · live prices from CoinMarketCap</h4>
+
+    <div class="card holdings">
+      <div class="section-h"><span class="label">Holdings · live prices from CoinMarketCap</span><span class="muted" style="font-size:12px">Click a row for details</span></div>
       ${holdingsTable(d.assets || [], total)}
-      <div class="foot-note">${d.unpricedCount ? `${d.unpricedCount} token(s) not listed on CoinMarketCap, shown without value. ` : ''}${d.priceError ? `Pricing error: ${esc(d.priceError)}` : ''}</div>
+      <div class="foot-note">${d.unpricedCount ? `${d.unpricedCount} token(s) are not listed on CoinMarketCap and carry no value here. ` : ''}${d.priceError ? `Pricing error: ${esc(d.priceError)}` : ''}</div>
     </div>
-    <div class="panel todo">
-      <h4>${exposed ? 'What to do (no panic needed)' : 'What this means'}</h4>
-      ${(exposed ? TODO_EXPOSED : TODO_SHIELDED).map(([b, p]) => `<div class="t"><b>${b}</b><p>${p}</p></div>`).join('')}
+
+    <div class="card compo">
+      <div class="section-h"><span class="label">Composition</span></div>
+      ${composition(priced, total)}
+    </div>
+
+    <div class="card anatomy">
+      <div class="section-h"><span class="label">Key anatomy</span></div>
+      <canvas id="curveCv"></canvas>
+      <div class="hex">public key (hex) · ${esc(d.publicKeyHex)}</div>
+      <div class="hex">owner · ${esc(ownerName(d.account?.owner))}${d.account?.executable ? ' · executable' : ''}</div>
+    </div>
+
+    <div class="card checks-card">
+      <div class="section-h"><span class="label">Checks</span></div>
+      <ul class="checks">${checks.map(([ok, t]) => `<li><span class="ic ${ok === true ? 'yes' : ok === false ? 'no' : ''}">${ok === true ? '✓' : ok === false ? '✕' : '…'}</span><span>${esc(t)}</span></li>`).join('')}</ul>
+      <div class="todo">${(exposed ? TODO_EXPOSED : TODO_SHIELDED).map(([b, p]) => `<div><b>${b}</b><p>${p}</p></div>`).join('')}</div>
     </div>`;
 
-  countUp($('#riskAmt'), exposed ? total : 0, { ms: 1400 });
-  anims.push(ring($('#ringCv'), d.verdict));
-  anims.push(curve($('#curveCv'), d));
+  $('#report').querySelectorAll('tr[data-i]').forEach((tr) => tr.addEventListener('click', () => openToken(d.assets[Number(tr.dataset.i)])));
+  $('#copyLink').onclick = async () => {
+    try { await navigator.clipboard.writeText(`${location.origin}/?a=${d.address}`); toast('Link copied'); } catch { toast(`${location.origin}/?a=${d.address}`); }
+  };
+  $('#dlReport').onclick = () => downloadReport(d, score);
+  drawCurve($('#curveCv'), d);
+  if (scroll) $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 const TODO_EXPOSED = [
-  ['1 · Nothing is broken today', 'No quantum computer can do this yet. Solana says assets are safe today against known attacks.'],
-  ['2 · Register a backup key in 2027', 'When the recovery-key program goes live (target Q1 2027), register a post-quantum key for this wallet. Reports put the deposit at about 0.0014 SOL, refundable.'],
-  ['3 · Big balance? Plan ahead', 'Hash-based vaults and post-quantum multisigs (Squads has tested one) are the options for large holdings.'],
+  ['Nothing is broken today', 'No known quantum computer can do this. Solana says assets are safe today against known attacks.'],
+  ['Register a backup key in 2027', 'When the recovery-key program goes live (target Q1 2027), register a post-quantum key for this wallet. Reports put the refundable deposit near 0.0014 SOL.'],
+  ['Large balance? Plan ahead', 'Hash-based vaults and post-quantum multisigs (Squads has tested one) are the options for big holdings.'],
 ];
 const TODO_SHIELDED = [
-  ['No key to steal', 'Shor’s algorithm needs a public key that has a private key behind it. This address has none.'],
-  ['Check the authorities', 'Programs and PDAs are controlled by other keys: upgrade authorities, multisig members. Those can still be Ed25519.'],
+  ['No key to recover', 'Shor’s algorithm needs a public key with a private key behind it. This address has none.'],
+  ['Check the authorities', 'Programs and PDAs answer to other keys: upgrade authorities, multisig members. Those can still be Ed25519.'],
   ['Scan the controller', 'Paste the upgrade authority or multisig member addresses to see their exposure.'],
 ];
 
+function weighted(list, key) {
+  const withV = list.filter((a) => a[key] != null && a.usd > 0);
+  const tot = withV.reduce((s, a) => s + a.usd, 0);
+  return tot ? withV.reduce((s, a) => s + a[key] * a.usd, 0) / tot : null;
+}
+
+const logo = (a) => `<span class="lg">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy" onerror="this.remove()"/>` : esc((a.symbol || '?').slice(0, 3))}</span>`;
+
 function holdingsTable(assets, total) {
   if (!assets.length) return '<p class="muted">No SOL or tokens in this account.</p>';
-  return `<table><thead><tr><th>Asset</th><th class="num">Amount</th><th class="num">Price</th><th class="num">24h</th><th class="num">Value</th></tr></thead><tbody>
-    ${assets.slice(0, 12).map((a) => `<tr>
-      <td><div class="tok">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=ph>${esc((a.symbol || '?').slice(0, 3))}</span>'"/>` : `<span class="ph">${esc((a.symbol || '?').slice(0, 3))}</span>`}<div>${esc(a.symbol)}<small>${esc(a.name)}</small></div></div>
-        ${total && a.usd ? `<div class="share-bar" style="width:${Math.max(3, (a.usd / total) * 100)}%"></div>` : ''}</td>
-      <td class="num">${num(a.amount)}</td>
-      <td class="num">${a.price != null ? usd(a.price) : '—'}</td>
-      <td class="num ${pctClass(a.change24h)}">${pct(a.change24h)}</td>
-      <td class="num">${a.price != null ? usd(a.usd) : '—'}</td></tr>`).join('')}
-    </tbody></table>${assets.length > 12 ? `<div class="foot-note">+${assets.length - 12} more</div>` : ''}`;
+  return `<div class="table-wrap"><table><thead><tr><th>Asset</th><th class="r">Amount</th><th class="r">Price</th><th class="r">24h</th><th class="r">7d</th><th class="r">30d</th><th class="r">Value</th></tr></thead><tbody>
+    ${assets.slice(0, 15).map((a, i) => `<tr class="click" data-i="${i}">
+      <td><div class="tok">${logo(a)}<div><b>${esc(a.symbol)}</b><small>${esc(a.name)}</small>${total && a.usd ? `<div class="share" style="width:${Math.max(4, (a.usd / total) * 100)}%"></div>` : ''}</div></div></td>
+      <td class="r">${num(a.amount)}</td>
+      <td class="r">${a.price != null ? money(a.price) : '—'}</td>
+      <td class="r ${pctClass(a.change24h)}">${pct(a.change24h)}</td>
+      <td class="r ${pctClass(a.change7d)}">${pct(a.change7d)}</td>
+      <td class="r ${pctClass(a.change30d)}">${pct(a.change30d)}</td>
+      <td class="r">${a.price != null ? money(a.usd) : '—'}</td></tr>`).join('')}
+    </tbody></table></div>${assets.length > 15 ? `<div class="foot-note">+${assets.length - 15} more</div>` : ''}`;
 }
 
-// Exposure ring: fills to 100% for exposed, stays empty with a shield glow otherwise.
-function ring(canvas, verdict) {
-  const a = { alive: true };
-  const target = verdict === 'exposed' ? 1 : 0;
-  const color = verdict === 'exposed' ? '#f0782f' : verdict === 'protected' ? '#38ffb0' : '#49f2ff';
-  const start = performance.now();
-  const frame = (now) => {
-    if (!a.alive || !canvas.isConnected) return;
-    const { ctx, w, h } = fitCanvas(canvas);
-    if (w < 40) return requestAnimationFrame(frame);
-    const p = easeOut(clamp((now - start) / 1400)) * target;
-    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.4;
-    ctx.clearRect(0, 0, w, h);
-    const k = ink();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = k.track;
-    ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
-    if (p > 0) { ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke(); }
-    else {
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i <= 6; i++) {
-        const ang = (i / 6) * Math.PI * 2 + now / 3000;
-        const x = cx + Math.cos(ang) * r * 0.62, y = cy + Math.sin(ang) * r * 0.62;
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-    }
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = k.text;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '600 28px Geist, sans-serif';
-    ctx.fillText(`${Math.round(p * 100)}%`, cx, cy - 4);
-    ctx.font = '500 9px Geist Mono, monospace';
-    ctx.fillStyle = k.muted;
-    ctx.fillText('EXPOSURE', cx, cy + 18);
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-  return a;
+// Bucket holdings with CoinMarketCap tags (stablecoin, memes, defi, staking…)
+function bucket(a) {
+  const tags = (a.info?.tags || []).join(' ').toLowerCase();
+  const sym = (a.symbol || '').toUpperCase();
+  if (sym === 'SOL') return 'Native SOL';
+  if (/stablecoin/.test(tags)) return 'Stablecoins';
+  if (/liquid-staking|staking/.test(tags) || /SOL$/.test(sym)) return 'Liquid staking';
+  if (/meme/.test(tags)) return 'Memecoins';
+  if (/defi|dex|lending|yield|derivatives/.test(tags)) return 'DeFi';
+  return 'Other tokens';
+}
+const BUCKET_COLOR = (c) => ({ 'Native SOL': c.text, Stablecoins: c.safe, 'Liquid staking': c.accent, Memecoins: c.risk, DeFi: c.text2, 'Other tokens': c.dim });
+
+function composition(priced, total) {
+  if (!total) return '<p class="muted">No priced assets to break down.</p>';
+  const c = ink();
+  const col = BUCKET_COLOR(c);
+  const groups = {};
+  for (const a of priced) groups[bucket(a)] = (groups[bucket(a)] || 0) + a.usd;
+  const rows = Object.entries(groups).sort((a, b) => b[1] - a[1]);
+  const R = 70, C = 2 * Math.PI * R;
+  let off = 0;
+  const arcs = rows.map(([k, v]) => {
+    const len = (v / total) * C;
+    const s = `<circle r="${R}" cx="85" cy="85" fill="none" stroke="${col[k]}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"/>`;
+    off += len;
+    return s;
+  });
+  return `<div class="donut"><svg viewBox="0 0 170 170"><circle r="${R}" cx="85" cy="85" fill="none" stroke="${c.line}" stroke-width="16"/>${arcs.join('')}</svg>
+      <div class="c"><b>${rows.length}</b><span>${rows.length === 1 ? 'bucket' : 'buckets'}</span></div></div>
+    <ul class="legend-list">${rows.map(([k, v]) => `<li><i style="background:${col[k]}"></i><span>${k}</span><span>${Math.round((v / total) * 100)}%</span></li>`).join('')}</ul>`;
 }
 
-// Stylised Edwards curve x² + y² = 1 + d·x²·y² with a point hopping along it (scalar multiplication),
-// or floating off the curve for a PDA.
-function curve(canvas, d) {
-  const a = { alive: true };
+// ---------------------------------------------------------------- token drawer (CMC profile)
+function openToken(a) {
+  if (!a) return;
+  const i = a.info || {};
+  const cmcUrl = a.slug || i.slug ? `https://coinmarketcap.com/currencies/${esc(a.slug || i.slug)}/` : null;
+  const links = [
+    i.website && ['Website', i.website],
+    i.twitter && ['X', i.twitter],
+    i.explorer && ['Explorer', i.explorer],
+    cmcUrl && ['CoinMarketCap', cmcUrl],
+  ].filter(Boolean);
+  openDrawer(a.price != null ? `CoinMarketCap · ${a.rank ? `rank #${a.rank}` : 'listed'}` : 'Not listed on CoinMarketCap', `
+    <div class="tk-head">${a.logo ? `<img src="${esc(a.logo)}" alt="" onerror="this.remove()"/>` : ''}<div><h3>${esc(a.name)}</h3><div class="muted mono" style="font-size:12px">${esc(a.symbol)}${a.mint !== 'SOL' ? ` · ${esc(short(a.mint, 6))}` : ''}</div></div></div>
+    <div class="tk-price">${a.price != null ? money(a.price) : '—'}</div>
+    <div class="chg">${[['1H', a.change1h], ['24H', a.change24h], ['7D', a.change7d], ['30D', a.change30d]].map(([k, v]) => `<div><span>${k}</span><b class="${pctClass(v)}">${pct(v)}</b></div>`).join('')}</div>
+    <h4>In this account</h4>
+    <div class="kv" style="border:0;padding:0"><div><div class="k">Amount</div><div class="v">${num(a.amount)}</div></div><div><div class="k">Value</div><div class="v">${a.price != null ? money(a.usd) : '—'}</div></div>
+      <div><div class="k">Market cap</div><div class="v">${money(a.marketCap, { compact: true })}</div></div><div><div class="k">Listed since</div><div class="v">${i.dateAdded ? new Date(i.dateAdded).getFullYear() : '—'}</div></div></div>
+    ${i.description ? `<h4>About</h4><p class="desc">${esc(i.description)}${i.description.length >= 600 ? '…' : ''}</p>` : ''}
+    ${i.tags?.length ? `<h4>Tags</h4><div class="tags">${i.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+    ${links.length ? `<h4>Links</h4><div class="links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l} ↗</a>`).join('')}</div>` : ''}
+    <h4>Quantum note</h4><p class="desc">Tokens sit in accounts controlled by the holder’s key. In an Ed25519 wallet they share that wallet’s exposure until it registers a post-quantum key.</p>`, 'token');
+}
+
+// ---------------------------------------------------------------- key anatomy (static drawing)
+function drawCurve(canvas, d) {
+  if (!canvas) return;
+  const { ctx, w, h } = fitCanvas(canvas);
+  if (w < 40) return;
+  const c = ink();
+  const cx = w / 2, cy = h / 2, s = Math.min(w, h) * 0.4;
   const D = -30;
   const yOf = (x) => Math.sqrt(Math.max(0, (1 - x * x) / (1 - D * x * x)));
-  const bytes = (d.publicKeyHex || '00').match(/../g).map((h) => parseInt(h, 16));
-  const frame = (now) => {
-    if (!a.alive || !canvas.isConnected) return;
-    const { ctx, w, h } = fitCanvas(canvas);
-    if (w < 40) return requestAnimationFrame(frame);
-    const t = now / 1000;
-    const cx = w / 2, cy = h / 2, s = Math.min(w, h) * 0.42;
-    ctx.clearRect(0, 0, w, h);
-    // axes
-    ctx.strokeStyle = 'rgba(140,160,255,0.12)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx - s * 1.15, cy); ctx.lineTo(cx + s * 1.15, cy); ctx.moveTo(cx, cy - s * 1.15); ctx.lineTo(cx, cy + s * 1.15); ctx.stroke();
-    // curve
-    ctx.strokeStyle = '#8c5cff';
-    ctx.shadowColor = '#8c5cff';
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = 2;
-    for (const sy of [1, -1]) {
-      ctx.beginPath();
-      for (let i = 0; i <= 200; i++) {
-        const x = -1 + (2 * i) / 200;
-        const px = cx + x * s, py = cy - sy * yOf(x) * s;
-        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-      }
-      ctx.stroke();
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = c.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx - s * 1.15, cy); ctx.lineTo(cx + s * 1.15, cy); ctx.moveTo(cx, cy - s * 1.15); ctx.lineTo(cx, cy + s * 1.15); ctx.stroke();
+  ctx.strokeStyle = c.text;
+  ctx.lineWidth = 1.4;
+  for (const sy of [1, -1]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 220; i++) {
+      const x = -1 + (2 * i) / 220;
+      const px = cx + x * s, py = cy - sy * yOf(x) * s;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
-    ctx.shadowBlur = 0;
-
-    ctx.font = '500 10px Geist Mono, monospace';
-    ctx.fillStyle = '#565e82';
-    ctx.textAlign = 'left';
-    ctx.fillText('x² + y² = 1 + d·x²y²  (stylised)', 8, 14);
-
-    if (d.onCurve) {
-      // hopping point: k·G, each hop is one doubling/addition step
-      const hop = Math.floor(t * 1.6);
-      const frac = (t * 1.6) % 1;
-      const xAt = (k) => ((bytes[k % 32] / 255) * 2 - 1) * 0.96;
-      const sAt = (k) => (bytes[(k + 7) % 32] & 1 ? 1 : -1);
-      const x1 = xAt(hop), x2 = xAt(hop + 1);
-      const p1 = [cx + x1 * s, cy - sAt(hop) * yOf(x1) * s];
-      const p2 = [cx + x2 * s, cy - sAt(hop + 1) * yOf(x2) * s];
-      ctx.strokeStyle = 'rgba(73,242,255,0.35)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(p1[0] + (p2[0] - p1[0]) * frac, p1[1] + (p2[1] - p1[1]) * frac); ctx.stroke();
-      ctx.setLineDash([]);
-      dot(ctx, p1[0], p1[1], '#49f2ff', 5);
-      const px = cx + xAt(0) * s, py = cy - sAt(0) * yOf(xAt(0)) * s;
-      dot(ctx, px, py, d.verdict === 'exposed' ? '#f0782f' : '#49f2ff', 7 + Math.sin(t * 4) * 1.5);
-      ctx.fillStyle = '#e8ecff';
-      ctx.font = '600 11px Geist Mono, monospace';
-      ctx.fillText('your public key P = k·G', Math.min(px + 12, w - 170), py - 10);
-      ctx.fillStyle = '#f0782f';
-      ctx.fillText('Shor recovers k', 8, h - 10);
-    } else {
-      const px = cx + s * 0.55 + Math.sin(t) * 4, py = cy - s * 0.95 + Math.cos(t * 1.3) * 4;
-      const nx = cx + s * 0.55, ny = cy - yOf(0.55) * s;
-      ctx.strokeStyle = 'rgba(73,242,255,0.5)';
-      ctx.setLineDash([3, 5]);
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
-      ctx.setLineDash([]);
-      dot(ctx, px, py, '#38ffb0', 7);
-      ctx.fillStyle = '#38ffb0';
-      ctx.font = '600 11px Geist Mono, monospace';
-      ctx.fillText('address is OFF the curve', Math.max(8, px - 200), py - 14);
-      ctx.fillText('no k exists → nothing to recover', 8, h - 10);
-    }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-  return a;
+    ctx.stroke();
+  }
+  ctx.font = '500 10.5px Geist Mono, monospace';
+  ctx.fillStyle = c.muted;
+  ctx.textAlign = 'left';
+  ctx.fillText('x² + y² = 1 + d·x²y²  (stylised Edwards curve)', 4, 14);
+  const bytes = (d.publicKeyHex || '00').match(/../g).map((x) => parseInt(x, 16));
+  if (d.onCurve) {
+    const x0 = ((bytes[0] / 255) * 2 - 1) * 0.9;
+    const sg = bytes[7] & 1 ? 1 : -1;
+    const px = cx + x0 * s, py = cy - sg * yOf(x0) * s;
+    // generator G and a few scalar-multiple hops leading to P
+    const hops = [0.93, 0.5, -0.2, -0.7].map((x, i) => [cx - x * s, cy - (i % 2 ? -1 : 1) * yOf(-x) * s]);
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = c.muted;
+    ctx.beginPath(); ctx.moveTo(...hops[0]); hops.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.lineTo(px, py); ctx.stroke();
+    ctx.setLineDash([]);
+    hops.forEach((p, i) => { ctx.fillStyle = i ? c.muted : c.text; ctx.beginPath(); ctx.arc(...p, i ? 2.5 : 4, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = c.text; ctx.fillText('G', hops[0][0] + 8, hops[0][1] - 6);
+    ctx.fillStyle = d.verdict === 'exposed' ? c.risk : c.text;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.text;
+    ctx.fillText('P = k·G  (your address)', Math.min(px + 10, w - 170), py - 10);
+    ctx.fillStyle = c.muted;
+    ctx.fillText('k is the private key. Shor’s algorithm could recover it from P.', 4, h - 6);
+  } else {
+    const nx = cx + s * 0.55, ny = cy - yOf(0.55) * s;
+    const px = nx + 18, py = cy - s * 1.0;
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = c.muted;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = c.safe; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.text; ctx.textAlign = 'right';
+    ctx.fillText('address is off the curve', px - 12, py + 4);
+    ctx.textAlign = 'left'; ctx.fillStyle = c.muted;
+    ctx.fillText('No k exists, so there is nothing to recover.', 4, h - 6);
+  }
 }
 
-function dot(ctx, x, y, c, r) {
-  ctx.fillStyle = c;
-  ctx.shadowColor = c;
-  ctx.shadowBlur = 16;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+// ---------------------------------------------------------------- recent scans + downloadable report
+function remember(d) {
+  const list = store.get('qs-recent', []).filter((r) => r.a !== d.address);
+  list.unshift({ a: d.address, v: d.verdict, usd: d.totalUsd || 0 });
+  store.set('qs-recent', list.slice(0, 6));
+  renderRecent();
+}
+function renderRecent() {
+  const list = store.get('qs-recent', []);
+  const el = $('#recent');
+  el.hidden = !list.length;
+  el.innerHTML = 'Recent:' + list.map((r) => `<button data-a="${esc(r.a)}"><span class="${r.v === 'exposed' ? 'v' : 's'}">●</span> ${esc(short(r.a, 4))}</button>`).join('');
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => runScan(b.dataset.a)));
 }
 
-export { short };
+async function downloadReport(d, score) {
+  try { await document.fonts.ready; } catch { /* optional */ }
+  const W = 1200, H = 630;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const light = document.documentElement.dataset.theme === 'light';
+  const bg = light ? '#f3f0e8' : '#121211', fg = light ? '#171716' : '#ece8df', mu = light ? '#6d695f' : '#8b867b';
+  const risk = light ? '#b4622f' : '#d08b5f', safe = light ? '#3f7d57' : '#8fbf9f';
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = mu; x.globalAlpha = 0.35; x.strokeRect(24, 24, W - 48, H - 48); x.globalAlpha = 1;
+  x.fillStyle = fg; x.font = '600 26px Geist, sans-serif'; x.fillText('Qscope', 64, 90);
+  x.fillStyle = mu; x.font = '500 14px Geist Mono, monospace'; x.fillText('POST-QUANTUM SCAN REPORT · SOLANA', 180, 88);
+  x.fillText(new Date().toISOString().slice(0, 10), W - 190, 88);
+  x.fillStyle = d.verdict === 'exposed' ? risk : safe;
+  x.font = '500 16px Geist Mono, monospace';
+  x.fillText((d.verdict === 'exposed' ? '● EXPOSED ON Q-DAY' : d.verdict === 'protected' ? '● QUANTUM PROTECTED' : '● NO PRIVATE KEY').toString(), 64, 170);
+  x.fillStyle = fg; x.font = '400 72px Instrument Serif, Georgia, serif'; x.fillText(d.title, 64, 250);
+  x.fillStyle = mu; x.font = '400 20px Geist Mono, monospace'; x.fillText(short(d.address, 8), 64, 295);
+  x.fillStyle = mu; x.font = '500 14px Geist Mono, monospace';
+  x.fillText(d.verdict === 'exposed' ? 'VALUE AT RISK ON Q-DAY' : 'VALUE HELD', 64, 380);
+  x.fillText('PQ READINESS', 560, 380);
+  x.fillStyle = fg; x.font = '400 64px Instrument Serif, Georgia, serif';
+  x.fillText(money(d.totalUsd || 0), 64, 450);
+  x.fillText(`${score} / 3`, 560, 450);
+  x.fillStyle = mu; x.font = '400 17px Geist, sans-serif';
+  x.fillText(`Prices: CoinMarketCap (${currency.code}). Solana targets post-quantum asset security by 31 Mar 2027.`, 64, 540);
+  x.fillText('Read-only scan. No wallet connection, no signatures.', 64, 568);
+  const a = document.createElement('a');
+  a.href = cv.toDataURL('image/png');
+  a.download = `qscope-report-${d.address.slice(0, 6)}.png`;
+  a.click();
+}
 
 const OWNERS = {
   '11111111111111111111111111111111': 'System Program (regular wallet)',
   TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: 'SPL Token Program',
   TokenzQdBNbLqP7VEhdkAS6ef9q1MbS7dJJM7qkBHL: 'Token-2022 Program',
-  'BPFLoaderUpgradeab1e11111111111111111111111': 'Upgradeable BPF Loader',
+  BPFLoaderUpgradeab1e11111111111111111111111: 'Upgradeable BPF Loader',
   Stake11111111111111111111111111111111111111: 'Stake Program',
 };
 function ownerName(o) {

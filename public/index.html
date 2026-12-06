@@ -3,212 +3,150 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Qscope · Q-Day simulator and post-quantum scanner for Solana</title>
-  <meta name="description" content="Paste any Solana wallet and run a Q-Day attack simulation. A post-quantum scanner for Solana, priced live with the CoinMarketCap API." />
-  <meta property="og:title" content="Qscope · Run a Q-Day attack. See who survives." />
-  <meta property="og:description" content="Q-Day simulator and post-quantum scanner for Solana. Powered by the CoinMarketCap API." />
-  <meta name="theme-color" content="#04050a" />
+  <title>Qscope · Post-quantum scanner for Solana</title>
+  <meta name="description" content="Check whether a Solana address is exposed to a future quantum computer, see the value at risk priced live by CoinMarketCap, and track Solana's post-quantum roadmap." />
+  <meta property="og:title" content="Qscope · Post-quantum scanner for Solana" />
+  <meta property="og:description" content="Is your Solana wallet ready for Q-Day? Read-only scanner, live CoinMarketCap data, no wallet connection." />
+  <meta name="theme-color" content="#121211" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
   <script>
-    // set the theme before first paint to avoid a flash
-    try { const t = JSON.parse(localStorage.getItem('qs-theme')); if (t === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+    // Theme before first paint: saved choice, otherwise the system setting.
+    try {
+      const saved = JSON.parse(localStorage.getItem('qs-theme'));
+      const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    } catch (e) {}
   </script>
 </head>
 <body>
-  <canvas id="field" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
-  <canvas id="fx" aria-hidden="true"></canvas>
-
   <header class="top">
-    <a class="brand" href="#raid" data-go="raid">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <defs><linearGradient id="qg" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#49f2ff"/><stop offset=".55" stop-color="#8c5cff"/><stop offset="1" stop-color="#f19b40"/></linearGradient></defs>
-        <circle cx="18" cy="18" r="12" fill="none" stroke="url(#qg)" stroke-width="2.6"/>
-        <path d="M18 2.5v4M18 29.5v4M2.5 18h4M29.5 18h4" stroke="#8a93b8" stroke-width="1.6" stroke-linecap="round"/>
-        <circle cx="18" cy="18" r="3" fill="#49f2ff"/>
-        <path d="M26.5 26.5L35 35" stroke="#f19b40" stroke-width="3.2" stroke-linecap="round"/>
+    <a class="brand" href="/" data-go="scan" aria-label="Qscope home">
+      <svg viewBox="-0.5 -0.5 40 40" aria-hidden="true">
+        <circle cx="18" cy="18" r="12" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <path d="M18 2.5v4M18 29.5v4M2.5 18h4M29.5 18h4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="18" cy="18" r="3" fill="var(--accent)"/>
+        <path d="M26.5 26.5L35 35" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
       </svg>
-      <span class="brand-text"><span class="name">Qscope</span><span class="tag">See Solana through quantum eyes</span></span>
+      <span class="name">Qscope</span><span class="tag">PQ scanner</span>
     </a>
-    <nav class="tabs" role="tablist">
-      <button data-go="raid" class="active">⚛ Q-Day Sim</button>
-      <button data-go="scan">Scanner</button>
-      <button data-go="map">Exposure Map</button>
+    <nav class="nav" aria-label="Sections">
+      <button data-go="scan" class="active">Scanner</button>
+      <button data-go="eco">Ecosystem</button>
+      <button data-go="market">Market</button>
       <button data-go="roadmap">Roadmap</button>
-      <button data-go="fud">FUD Meter</button>
     </nav>
-    <div class="hud">
-      <span class="chip qday" title="Solana's target for post-quantum asset security on mainnet: 31 Mar 2027"><span class="dot"></span><span class="k">PQ shield in</span><b id="qdayChip">--</b></span>
-      <span class="chip qp" title="Quantum Points from your simulated raids"><span class="k">QP</span><b id="qpChip">0</b><span class="k" id="rankChip">Qubit Rookie</span></span>
-      <button class="icon-btn theme-btn" id="themeBtn" title="Switch to light mode" aria-label="Toggle light and dark mode">☀</button>
-      <button class="icon-btn" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">🔊</button>
+    <div class="tools">
+      <select class="ctl" id="currency" aria-label="Currency">
+        <option>USD</option><option>INR</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AED</option><option>SGD</option>
+      </select>
+      <button class="ctl icon" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
     </div>
   </header>
 
   <main>
-    <!-- ================= RAID ================= -->
-    <section class="tab active" id="tab-raid">
+    <!-- ======================= SCANNER ======================= -->
+    <section class="view active" id="view-scan">
       <div class="hero">
-        <p class="eyebrow">Q-Day simulator<span class="sep">/</span>Solana mainnet<span class="sep">/</span>read-only</p>
-        <h1>Run a <span style="white-space:nowrap">Q-Day</span> attack on any wallet.<br /><span class="grad">See who survives.</span></h1>
-        <p class="sub">Every normal Solana address is an Ed25519 public key, out in the open. Qscope simulates what a future quantum computer could do to it, prices the value at risk live with CoinMarketCap, and shows how Solana’s 2027 upgrade protects it.</p>
-        <form class="target" id="raidForm" autocomplete="off">
-          <span class="crosshair" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
-          </span>
-          <input id="raidInput" spellcheck="false" placeholder="Paste your wallet, or any Solana address…" aria-label="Solana address" />
-          <button class="btn danger" id="raidBtn" type="submit">Run Q-Day sim ⚛</button>
-        </form>
-        <div class="err" id="raidErr"></div>
-        <div class="quick">
-          <span>Try:</span>
-          <button type="button" data-addr="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token Program</button>
-          <button type="button" data-addr="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4">Jupiter Program</button>
-          <button type="button" id="pasteBtn">📋 Paste from clipboard</button>
+        <div>
+          <p class="eyebrow">Post-quantum scanner <b>·</b> Solana mainnet</p>
+          <h1>Is your Solana wallet <em>ready for Q-Day?</em></h1>
+          <p class="lede">Every regular Solana address is an Ed25519 public key, visible to everyone. Qscope checks whether a private key sits behind an address, what a future quantum computer could reach, and what it is worth today, priced live by CoinMarketCap.</p>
+          <form class="scanbar" id="scanForm" autocomplete="off">
+            <input id="scanInput" spellcheck="false" placeholder="Paste a wallet, PDA or program address" aria-label="Solana address" />
+            <button class="btn" type="submit" id="scanBtn">Scan</button>
+          </form>
+          <div class="err" id="scanErr"></div>
+          <div class="examples">Examples:
+            <button type="button" data-addr="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">Token Program</button>
+            <button type="button" data-addr="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4">Jupiter v6</button>
+            <button type="button" id="pasteBtn">Paste from clipboard</button>
+          </div>
+          <p class="trust"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Read-only. Qscope never asks you to connect a wallet or sign anything.</p>
         </div>
-        <p class="disclaimer">SIMULATION ONLY · READ-ONLY PUBLIC DATA · NO FUNDS MOVE</p>
-        <p class="trust">🔒 Qscope never asks you to connect a wallet or sign anything.</p>
+        <figure class="art">
+          <canvas id="heroArt" aria-hidden="true"></canvas>
+          <figcaption>Fig. 1 · Ed25519 key space, engraved</figcaption>
+        </figure>
       </div>
 
-      <div class="arena" id="arena" hidden>
-        <div class="panel reactor-wrap">
-          <canvas id="reactor"></canvas>
-          <div class="phase-tag" id="phaseTag">STANDBY</div>
-          <div class="sim-tag">SIMULATION</div>
+      <div id="intro">
+        <div class="facts">
+          <div><span class="n">01 · KEY TYPE</span><h3>Does a private key exist?</h3><p>Wallets have one. Program-derived addresses and programs don't, so there is nothing for an attacker to recover.</p></div>
+          <div><span class="n">02 · VALUE AT RISK</span><h3>What would be reachable?</h3><p>SOL and every SPL token in the account, priced with CoinMarketCap, in your currency.</p></div>
+          <div><span class="n">03 · READINESS</span><h3>How close to post-quantum?</h3><p>Three checks against Solana’s roadmap, with a countdown to the 31 March 2027 target.</p></div>
         </div>
-        <div class="panel console">
-          <div class="console-head"><i></i><i></i><i></i>&nbsp; qscope://attack.log <span id="clockTag">t+0.0s</span></div>
-          <pre id="log"></pre>
-          <div class="progress"><i id="prog"></i></div>
-          <div class="console-foot"><span id="target-short">target: —</span><button id="skipBtn" type="button">skip animation ›</button></div>
-        </div>
+        <div class="recent" id="recent" hidden></div>
       </div>
 
-      <div id="result"></div>
-
-      <div class="how">
-        <div class="panel step">
-          <div class="num">01 · THE EXPOSURE</div>
-          <h3>Your address is your public key</h3>
-          <p>On Solana the wallet address is the raw Ed25519 public key. Anyone can read it, from day one.</p>
-        </div>
-        <div class="panel step">
-          <div class="num">02 · THE ATTACK</div>
-          <h3>Shor’s algorithm runs it backwards</h3>
-          <p>A large enough quantum computer could derive the private key from that public key. No such machine exists yet.</p>
-        </div>
-        <div class="panel step">
-          <div class="num">03 · THE FIX</div>
-          <h3>Solana goes post-quantum</h3>
-          <p>The Foundation targets post-quantum asset security on mainnet by 31 Mar 2027 and hash-based consensus by end of 2027. <a data-go="roadmap" href="#roadmap">See the roadmap →</a></p>
-        </div>
-      </div>
-      <div class="panel history" id="history" hidden>
-        <h3>Your raid log</h3>
-        <ol id="historyList"></ol>
-      </div>
-    </section>
-
-    <!-- ================= SCANNER ================= -->
-    <section class="tab" id="tab-scan">
-      <div class="sec-head">
-        <p class="eyebrow">Post-quantum scanner</p>
-        <h2>How exposed is this account<br /><span class="grad">on <span style="white-space:nowrap">Q-Day</span>?</span></h2>
-        <p>Like an explorer, but for quantum risk. Qscope checks whether a private key exists for the address, whether it sits on the Ed25519 curve, who owns it, and what it holds, priced live through the CoinMarketCap API.</p>
-      </div>
-      <form class="target scanform" id="scanForm" autocomplete="off">
-        <span class="crosshair" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L22 22"/></svg></span>
-        <input id="scanInput" spellcheck="false" placeholder="Wallet, PDA or program address…" aria-label="Solana address to scan" />
-        <button class="btn" type="submit">Scan</button>
-      </form>
-      <div class="err" id="scanErr"></div>
       <div class="report" id="report"></div>
     </section>
 
-    <!-- ================= EXPOSURE MAP ================= -->
-    <section class="tab" id="tab-map">
+    <!-- ======================= ECOSYSTEM ======================= -->
+    <section class="view" id="view-eco">
       <div class="sec-head">
-        <p class="eyebrow">Solana Exposure Map · live from CoinMarketCap</p>
-        <h2><span id="mapTotal">$—</span> sits on Solana.<br /><span class="grad">Ed25519 signatures guard it today.</span></h2>
-        <p>Every asset in the Solana ecosystem, sized by market cap and coloured by price change. All of it moves through accounts signed with Ed25519 today, which is exactly what Solana’s post-quantum upgrade will protect. Hover a tile for details, click to open it on CoinMarketCap.</p>
+        <p class="eyebrow">Solana ecosystem <b>·</b> live from CoinMarketCap</p>
+        <h2><span id="ecoTotal">—</span> <em>moves through Ed25519 signatures today.</em></h2>
+        <p>Every asset in CoinMarketCap’s Solana Ecosystem category, sized by market cap and shaded by price change. This is the value Solana’s post-quantum upgrade is built to protect.</p>
       </div>
-      <div class="map-controls">
-        <div class="seg" id="mapLimit"><button data-n="25">Top 25</button><button data-n="50" class="on">Top 50</button><button data-n="100">Top 100</button></div>
-        <div class="seg" id="mapMetric"><button data-m="change24h" class="on">24h</button><button data-m="change7d">7d</button></div>
-        <div class="seg" id="mapScope"><button data-s="all" class="on">All assets</button><button data-s="tokens">Hide SOL + stablecoins</button></div>
-        <div class="legend"><span>−12%</span><i></i><span>+12%</span></div>
+      <div class="controls">
+        <div class="seg" id="ecoLimit"><button data-n="25">Top 25</button><button data-n="50" class="on">Top 50</button><button data-n="100">Top 100</button></div>
+        <div class="seg" id="ecoMetric"><button data-m="change24h" class="on">24h</button><button data-m="change7d">7d</button></div>
+        <div class="seg" id="ecoScope"><button data-s="all" class="on">All</button><button data-s="tokens">Hide SOL + stables</button></div>
+        <span class="scale"><span>−12%</span><i></i><span>+12%</span></span>
       </div>
-      <div class="err" id="mapErr"></div>
-      <div class="panel treemap-wrap"><div id="treemap"></div></div>
-      <div class="foot-note" id="mapSource"></div>
-      <div class="map-stats" id="mapStats"></div>
+      <div class="err" id="ecoErr"></div>
+      <div class="card tree"><div id="treemap"></div></div>
+      <div class="foot-note" id="ecoSource"></div>
+      <div class="stats" id="ecoStats"></div>
+      <div class="movers" id="movers"></div>
     </section>
 
-    <!-- ================= ROADMAP ================= -->
-    <section class="tab" id="tab-roadmap">
+    <!-- ======================= MARKET ======================= -->
+    <section class="view" id="view-market">
       <div class="sec-head">
-        <p class="eyebrow">Solana · post-quantum roadmap</p>
-        <h2>The shield is being built.<br /><span class="grad">Here is the clock.</span></h2>
-        <p>The Solana Foundation published dated targets on 3 Dec 2026: post-quantum protection for assets on mainnet by 31 March 2027, and post-quantum consensus by the end of 2027.</p>
+        <p class="eyebrow">Market context <b>·</b> live from CoinMarketCap</p>
+        <h2>Prices move every day. <em>The cryptography plan doesn’t.</em></h2>
+        <p>Market mood, Solana’s performance and the wider market, next to the facts about quantum risk.</p>
+      </div>
+      <div class="mk-grid" id="marketGrid"><div class="skeleton"></div></div>
+    </section>
+
+    <!-- ======================= ROADMAP ======================= -->
+    <section class="view" id="view-roadmap">
+      <div class="sec-head">
+        <p class="eyebrow">Solana <b>·</b> post-quantum roadmap</p>
+        <h2>The upgrade has <em>a date.</em></h2>
+        <p>On 3 December 2026 the Solana Foundation set two targets: post-quantum protection for assets on mainnet by 31 March 2027, and post-quantum consensus by the end of 2027.</p>
         <div class="countdown" id="countdown"></div>
       </div>
-
       <div class="explain">
-        <div class="panel e">
-          <canvas id="cvCurve"></canvas>
-          <p class="tagline" style="color:var(--pink)">Today · Ed25519</p>
-          <h3>Elliptic curve keys</h3>
-          <p>Easy to go from private key to public key, hard to go back on a normal computer. Shor’s algorithm finds the shortcut back.</p>
-        </div>
-        <div class="panel e">
-          <canvas id="cvHash"></canvas>
-          <p class="tagline" style="color:var(--green)">Hash-based · Winternitz</p>
-          <h3>One-way hash chains</h3>
-          <p>Anyone can hash forward. Nobody, quantum or not, can hash backwards. The idea behind the Winternitz vault and Quantumglow.</p>
-        </div>
-        <div class="panel e">
-          <canvas id="cvLattice"></canvas>
-          <p class="tagline" style="color:var(--cyan)">Lattice · Falcon</p>
-          <h3>Lost in a lattice</h3>
-          <p>The secret is a short vector hidden in a huge lattice. No known quantum algorithm finds it efficiently, and the signatures stay compact.</p>
-        </div>
+        <div class="card"><canvas id="cvCurve"></canvas><span class="label">Today · Ed25519</span><h3>Elliptic-curve keys</h3><p>Easy to go from private key to public key, infeasible to reverse on classical hardware. Shor’s algorithm is the quantum shortcut back.</p></div>
+        <div class="card"><canvas id="cvHash"></canvas><span class="label">Hash-based · Winternitz</span><h3>One-way hash chains</h3><p>Anyone can hash forward; no known algorithm, quantum or classical, runs a hash backwards. The idea behind Winternitz vaults and Quantumglow.</p></div>
+        <div class="card"><canvas id="cvLattice"></canvas><span class="label">Lattice · Falcon</span><h3>A short vector in a lattice</h3><p>The secret is a short vector hidden among a vast lattice. No efficient quantum algorithm is known for finding it, and the signatures stay compact.</p></div>
       </div>
-
-      <div class="timeline" id="timeline"><div class="fill" id="tlFill"></div></div>
-
+      <div class="timeline" id="timeline"></div>
       <div class="sources">
-        Sources:
-        <a href="https://solana.com/news/solana-is-going-post-quantum" target="_blank" rel="noopener">Solana Foundation · Solana is going post-quantum</a>
-        <a href="https://decrypt.co/299511/solana-quantum-resistant-what-mean" target="_blank" rel="noopener">Decrypt · Winternitz vault</a>
-        <a href="https://blockonomi.com/solana-wallets-could-keep-their-addresses-under-new-post-quantum-backup-key-plan/" target="_blank" rel="noopener">Blockonomi · backup-key plan</a>
+        <span>Sources:</span>
+        <a href="https://solana.com/news/solana-is-going-post-quantum" target="_blank" rel="noopener">Solana Foundation, “Solana is going post-quantum”</a>
+        <a href="https://decrypt.co/299511/solana-quantum-resistant-what-mean" target="_blank" rel="noopener">Decrypt on the Winternitz vault</a>
+        <a href="https://blockonomi.com/solana-wallets-could-keep-their-addresses-under-new-post-quantum-backup-key-plan/" target="_blank" rel="noopener">Blockonomi on the backup-key plan</a>
       </div>
-    </section>
-
-    <!-- ================= FUD ================= -->
-    <section class="tab" id="tab-fud">
-      <div class="sec-head">
-        <p class="eyebrow">FUD Meter · live from CoinMarketCap</p>
-        <h2>The market is scared.<br /><span class="grad">The cryptography plan isn’t.</span></h2>
-        <p>Live market mood next to the facts. Prices fall for many reasons. The quantum timeline is not one of them.</p>
-      </div>
-      <div class="fud-grid" id="fudGrid">
-        <div class="skeleton"></div>
-      </div>
-      <div class="flips" id="flips"></div>
     </section>
   </main>
 
   <footer>
-    <div class="cmc">Market data: <b>CoinMarketCap API</b> <span class="modebadge" id="modeBadge">…</span> · Chain data: Solana RPC</div>
-    <div>Qscope is a simulation and education tool. It only reads public data: no wallet connection, no signatures, no funds moved, no keys computed. Built for #BuildwithCMC.</div>
-    <button class="btn ghost small" id="hoodBtn" type="button">⚙ Under the hood</button>
+    <span>Market data: CoinMarketCap API<span class="mode" id="modeBadge">…</span> · Chain data: Solana RPC</span>
+    <span>Qscope reads public data only. No wallet connection, no signatures, no funds moved. Built for #BuildwithCMC.</span>
+    <button class="btn ghost sm" id="hoodBtn" type="button">API calls</button>
   </footer>
 
-  <aside class="drawer" id="drawer" aria-label="API calls">
-    <header><h3>Under the hood · CMC API calls</h3><button class="icon-btn" id="hoodClose" aria-label="Close">✕</button></header>
-    <div class="body" id="hoodBody"></div>
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" aria-modal="true" role="dialog">
+    <header><span class="label" id="drawerTitle">Details</span><button class="ctl icon" id="drawerClose" aria-label="Close">✕</button></header>
+    <div class="body" id="drawerBody"></div>
   </aside>
   <div class="toast" id="toast"></div>
 

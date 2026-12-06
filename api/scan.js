@@ -37,33 +37,25 @@ export async function GET(request) {
   }
 
   const assets = [];
-  if (scan.sol > 0) {
-    const p = prices.sol;
-    assets.push({
-      mint: 'SOL',
-      symbol: 'SOL',
-      name: 'Solana',
-      amount: scan.sol,
-      price: p?.price ?? null,
-      change24h: p?.change24h ?? null,
-      usd: p?.price ? scan.sol * p.price : 0,
-      logo: p?.logo ?? null,
-      cmcId: p?.id ?? null,
-    });
-  }
+  const row = (base, p) => ({
+    ...base,
+    price: p?.price ?? null,
+    change1h: p?.change1h ?? null,
+    change24h: p?.change24h ?? null,
+    change7d: p?.change7d ?? null,
+    change30d: p?.change30d ?? null,
+    marketCap: p?.marketCap ?? null,
+    rank: p?.rank ?? null,
+    usd: p?.price ? base.amount * p.price : 0,
+    logo: p?.logo ?? null,
+    cmcId: p?.id ?? null,
+    slug: p?.slug ?? null,
+    info: p?.info ?? null,
+  });
+  if (scan.sol > 0) assets.push(row({ mint: 'SOL', symbol: 'SOL', name: 'Solana', amount: scan.sol }, prices.sol));
   for (const h of scan.holdings) {
     const p = prices.tokens[h.mint];
-    assets.push({
-      mint: h.mint,
-      symbol: p?.symbol || shortMint(h.mint),
-      name: p?.name || 'Unlisted token',
-      amount: h.amount,
-      price: p?.price ?? null,
-      change24h: p?.change24h ?? null,
-      usd: p?.price ? h.amount * p.price : 0,
-      logo: p?.logo ?? null,
-      cmcId: p?.id ?? null,
-    });
+    assets.push(row({ mint: h.mint, symbol: p?.symbol || shortMint(h.mint), name: p?.name || 'Unlisted token', amount: h.amount, nft: h.decimals === 0 }, p));
   }
   assets.sort((a, b) => b.usd - a.usd);
 

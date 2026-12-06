@@ -1,7 +1,7 @@
 {
   "name": "qscope",
   "version": "1.0.0",
-  "description": "Qscope: see Solana through quantum eyes. Post-quantum wallet scanner and Q-Day raid game, powered by the CoinMarketCap API.",
+  "description": "Qscope: post-quantum scanner for Solana, powered by the CoinMarketCap API.",
   "type": "module",
   "private": true,
   "scripts": {

@@ -1,77 +1,73 @@
 # Qscope
 
-**See Solana through quantum eyes.**
+**Post-quantum scanner for Solana.** Paste any Solana address and Qscope tells you whether a future quantum computer could reach it, what is at stake (priced live by the CoinMarketCap API), and where Solana's post-quantum upgrade stands.
 
-Qscope is a post-quantum scanner for Solana. A Q-Day simulation is the hook that gets people to scan. Paste any address and Qscope plays the quantum attacker: it reads the account from mainnet, checks whether a private key exists behind it, runs an animated Shor's-algorithm attack, and prices the "loot" live with the CoinMarketCap API. Wallets that have no Ed25519 key (programs, PDAs, post-quantum vaults) block the attack.
+Read-only: Qscope never asks you to connect a wallet or sign anything.
 
-Every run ends with a share card and a reminder of the real timeline: Solana says assets are safe today against known attacks, and targets post-quantum asset security on mainnet by 31 March 2027.
+Track: **Data and Visualisation** · Built for the CoinMarketCap "Build with CMC" API Hackathon, Round 2 · #BuildwithCMC
 
-> Simulation only. Qscope never asks you to connect a wallet or sign anything. No funds move, no keys are computed, and it only reads public on-chain data.
+## The problem
 
-Track: **Data and Visualisation** · Built for the CoinMarketCap "Build with CMC" API Hackathon, Round 2 (#BuildwithCMC)
+A Solana address is the raw Ed25519 public key. A large enough quantum computer running Shor's algorithm could derive the private key from it. No such machine exists today, and the Solana Foundation has dated targets for the fix (post-quantum asset security on mainnet by 31 March 2027, post-quantum consensus by end of 2027). Holders have no simple way to see which of their accounts are exposed, how much value sits behind them, and what to do and when. Meanwhile "quantum" headlines feed FUD.
 
-## What it does
+## What Qscope does
 
-| Tab | What you get |
+| View | What you get |
 | --- | --- |
-| **Q-Day Sim** | Paste a wallet → target lock → public key extraction → Shor's algorithm on a 260-qubit lattice → key exposed (simulated) → holdings tallied as value at risk, priced by CMC. Every run ends with "Is your wallet ready? Scan + protect". Quantum Points, ranks, raid log, and a 1200×630 share card (Post on X / Copy image / Download). |
-| **Scanner** | Full report for any address: exposure ring, Ed25519 curve check, account owner, checklist, value at risk, holdings table with CMC prices and 24h change, and what to do next. |
-| **Exposure Map** | Squarified treemap of the whole Solana ecosystem from CMC: tile size = market cap, colour = 24h or 7d change, Top 25/50/100, a toggle to hide SOL and stablecoins, hover details and click-through to CoinMarketCap. Headline shows the total value secured by Ed25519 signatures today. |
-| **Roadmap** | Live countdown to 31 Mar 2027, animated explainers (elliptic curve vs hash chain vs lattice), and the dated Solana post-quantum timeline. |
-| **FUD Meter** | CMC Fear & Greed gauge with 30-day history, SOL price, market cap, volume and BTC dominance, plus FUD-vs-fact flip cards. |
-| **Under the hood** | Drawer listing every CMC call the server made for you, with status, latency and a trimmed copy of the real response. |
+| **Scanner** (home) | Verdict for any address (Ed25519 wallet, PDA, program, or post-quantum vault), a 3-step post-quantum readiness score, value at risk in your currency, holdings with 1h/24h/7d/30d changes, a token panel with the CoinMarketCap profile (description, tags, links), portfolio composition by CMC tags, a key-anatomy diagram, and clear next steps. Shareable link (`/?a=<address>`) and a downloadable report image. |
+| **Ecosystem** | Treemap of CoinMarketCap's Solana Ecosystem category (size = market cap, shade = 24h or 7d change), Top 25/50/100, hide SOL and stablecoins, top gainers, top losers and most traded. |
+| **Market** | Fear & Greed with a 30-day line, SOL performance (1h to 90d), global market cap, volume, BTC/ETH dominance, CMC100 index, and claim-vs-fact cards on quantum risk. |
+| **Roadmap** | Countdown to 31 March 2027, engraved explainers (elliptic curve vs hash chain vs lattice), and the dated Solana post-quantum timeline. |
 
-## How the quantum verdict works
+Every price can be shown in USD, INR, EUR, GBP, JPY, AED or SGD. Light and dark themes; calm palette with no moving backgrounds.
 
-A Solana address is the raw 32-byte Ed25519 public key. Qscope decodes it and checks whether it is a valid point on the curve (`lib/solana.js`):
+## How the verdict works
 
-- **Exposed**: on the curve and not a program, so a private key exists and its public key is public. Shor's algorithm could recover it on a large enough quantum computer.
-- **Shielded**: off the curve (a program-derived address) or an executable program. No private key exists.
-- **Protected**: owned by a hash-based signature program listed in `PQ_PROGRAM_IDS` (for example the Winternitz vault, or Solana's recovery-key program once it is on mainnet).
+`lib/solana.js` decodes the address to 32 bytes and checks whether it is a valid point on the Ed25519 curve, then reads the account owner from Solana RPC:
+
+- **Exposed**: on the curve and not a program, so a private key exists and its public key is public.
+- **No private key**: off the curve (a program-derived address) or an executable program.
+- **Quantum protected**: owned by a hash-based signature program listed in `PQ_PROGRAM_IDS` (for example a Winternitz vault, or Solana's recovery-key program once it is on mainnet).
 
 ## CoinMarketCap API endpoints used
 
-| Endpoint | Used for | Where |
+| Endpoint | Used for | Code |
 | --- | --- | --- |
-| `GET /v2/cryptocurrency/quotes/latest` | USD price and 24h/7d change for SOL and every listed token in a wallet; SOL tile in the FUD Meter | `lib/cmc.js`, `api/market.js` |
-| `GET /v2/cryptocurrency/info?address=` | Maps each SPL token mint address in a wallet to its CMC asset, name and logo | `lib/cmc.js` |
-| `GET /v3/fear-and-greed/latest` | FUD Meter gauge | `api/market.js` |
+| `GET /v2/cryptocurrency/quotes/latest` | Price and 1h/24h/7d/30d change for SOL and every listed token in a scanned account; SOL performance | `lib/cmc.js`, `api/market.js` |
+| `GET /v2/cryptocurrency/info` (`address=`, `slug=`) | Maps SPL mint addresses to CMC assets; description, tags, links, logo for the token panel and composition | `lib/cmc.js` |
+| `GET /v2/tools/price-conversion` | USD to INR/EUR/GBP/JPY/AED/SGD for the currency switch | `api/convert.js` |
+| `GET /v1/cryptocurrency/categories` | Finds the "Solana Ecosystem" category | `api/ecosystem.js` |
+| `GET /v1/cryptocurrency/category` | Every Solana ecosystem asset for the treemap and movers | `api/ecosystem.js` |
+| `GET /v1/cryptocurrency/listings/latest` | Fallback for the ecosystem view (Solana-platform tokens) | `api/ecosystem.js` |
+| `GET /v3/fear-and-greed/latest` | Market mood gauge | `api/market.js` |
 | `GET /v3/fear-and-greed/historical` | 30-day mood line | `api/market.js` |
-| `GET /v1/cryptocurrency/categories` | Finds the id of the "Solana Ecosystem" category (cached 24h) | `api/ecosystem.js` |
-| `GET /v1/cryptocurrency/category?id=` | Every asset in the Solana ecosystem with price, market cap, 24h/7d change and volume, for the Exposure Map | `api/ecosystem.js` |
-| `GET /v1/cryptocurrency/listings/latest` | Fallback for the Exposure Map, filtered to Solana-platform tokens | `api/ecosystem.js` |
-| `GET /v1/global-metrics/quotes/latest` | Total market cap, 24h change, volume, BTC dominance | `api/market.js` |
+| `GET /v1/global-metrics/quotes/latest` | Market cap, volume, BTC/ETH dominance | `api/market.js` |
+| `GET /v3/index/cmc100-latest` | CMC100 index tile | `api/market.js` |
 
-All calls run in Vercel server functions, so the key never reaches the browser.
+All calls run in Vercel server functions, so the key never reaches the browser. The **API calls** button in the footer lists every call made for your session with status, latency and a trimmed copy of the real response.
 
 ### Evidence of a real call
 
-Code (`lib/cmc.js`):
-
 ```js
+// lib/cmc.js
 const solJson = await cmc.get('/v2/cryptocurrency/quotes/latest', { slug: 'solana', convert: 'USD' });
 ```
-
-Response shape (trimmed, as shown in the in-app "Under the hood" drawer):
 
 ```json
 {
   "status": { "error_code": 0, "credit_count": 1 },
-  "data": {
-    "5426": {
-      "id": 5426, "symbol": "SOL", "name": "Solana",
-      "quote": { "USD": { "price": 66.74, "percent_change_24h": -8.0 } }
-    }
-  }
+  "data": { "5426": { "id": 5426, "symbol": "SOL", "quote": { "USD": { "price": 66.74, "percent_change_24h": -8.0 } } } }
 }
 ```
 
-Open the deployed app, run a raid, then click **⚙ Under the hood** to see the live calls and responses for your session.
-
 ## What the API made possible, and where it got in the way
 
-- **Made possible:** `info?address=` turns raw SPL mint addresses from the chain into named, priced assets with logos, so a wallet becomes a "loot" number in one round trip. Fear & Greed plus global metrics gave the FUD Meter real context instead of a static page.
-- **Got in the way:** `info` takes one contract address per call, so pricing a wallet with many tokens takes several calls (Qscope caps it at 8 mints, runs them in parallel and caches for 6 hours). Most long-tail memecoins aren't listed, so they show up as unpriced.
+- **Made possible:** `info?address=` turns raw SPL mint addresses read from the chain into named, tagged, priced assets, so a wallet becomes a value-at-risk number with a composition breakdown. The category endpoint gave a complete Solana ecosystem map in one call, and price-conversion made the app usable in local currencies.
+- **Got in the way:** `info` takes one contract address per call, so pricing a wallet with many tokens needs several calls (Qscope caps it at 10 mints, runs them in parallel and caches profiles for 6 hours). Long-tail memecoins are often unlisted and show without value.
+
+## Tech stack
+
+Plain HTML, CSS and JavaScript modules (no framework), Vercel serverless functions, `@noble/curves` for the Ed25519 on-curve check, Solana JSON-RPC, CoinMarketCap API. Fonts: Geist, Geist Mono, Instrument Serif (all OFL, self-hosted).
 
 ## Run it
 
@@ -88,24 +84,24 @@ Without `CMC_API_KEY` the app falls back to CoinMarketCap's Keyless trial routes
 
 1. Import the repo in Vercel (framework preset: Other). No build step.
 2. Environment variables: `CMC_API_KEY`, `SOLANA_RPC_URL`, optional `PQ_PROGRAM_IDS`.
-3. Deploy. Static files are served from `public/`, functions from `api/`.
+3. Deploy. Static files come from `public/`, functions from `api/`.
 
 ## Project layout
 
 ```
-api/scan.js      chain read + verdict + CMC pricing
-api/market.js    Fear & Greed, global metrics, SOL quote
-api/ecosystem.js Solana ecosystem treemap data (category, listings fallback)
-lib/solana.js    RPC, Ed25519 on-curve check, classification
-lib/cmc.js       CMC client (pro / keyless), call log, holdings pricing
-public/          static app (no framework): reactor.js draws the attack, card.js the share card
+api/scan.js        chain read + verdict + CMC pricing and token profiles
+api/ecosystem.js   Solana ecosystem (category, listings fallback)
+api/market.js      Fear & Greed, global metrics, SOL performance, CMC100
+api/convert.js     currency conversion
+lib/solana.js      RPC, Ed25519 on-curve check, classification
+lib/cmc.js         CMC client (pro / keyless), call log, holdings pricing
+public/js/         scanner, ecosystem, market, roadmap views; halftone hero
 ```
 
 ## Sources
 
 - Solana Foundation, "Solana Is Going Post-Quantum" (3 Dec 2026): https://solana.com/news/solana-is-going-post-quantum
 - Decrypt on the Solana Winternitz Vault: https://decrypt.co/299511/solana-quantum-resistant-what-mean
-- Roetteler et al. (2017), qubit estimates for elliptic-curve discrete logs
 
 ## License
 
