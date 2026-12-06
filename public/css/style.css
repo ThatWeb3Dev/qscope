@@ -402,3 +402,14 @@ tbody tr.row-in { animation: rowIn 0.6s cubic-bezier(.2,.7,.2,1) both; animation
   .reveal, .hero h1 .ln > span, .sec-head h2 .ln > span { opacity: 1 !important; transform: none !important; }
   .ribbon path { stroke-dashoffset: 0 !important; }
 }
+
+/* roadmap motion */
+.tl-fill { position: absolute; left: -1px; top: 0; width: 1px; height: 0; background: var(--text-2); transition: height 1.8s cubic-bezier(.3,.7,.2,1); }
+.countdown .u b { overflow: hidden; height: 1em; }
+.countdown .u b span { display: inline-block; }
+.countdown .u b span.tick { animation: digit 0.45s cubic-bezier(.2,.8,.2,1); }
+@keyframes digit { from { transform: translateY(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.tl.today::before { animation: todayPulse 3s ease-in-out infinite; }
+@keyframes todayPulse { 0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); } 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 6%, transparent); } }
+.tl .when, .tl h3, .tl p { transition: color 0.3s; }
+.tl:hover h3 { color: var(--accent); }
