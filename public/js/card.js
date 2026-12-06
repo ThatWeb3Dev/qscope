@@ -72,15 +72,25 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   }
   ctx.restore();
 
-  // header
+  // header: logo mark + wordmark
+  ctx.save();
+  ctx.translate(64, 50);
+  const mg = ctx.createLinearGradient(0, 0, 32, 32);
+  mg.addColorStop(0, '#49f2ff'); mg.addColorStop(0.55, '#8c5cff'); mg.addColorStop(1, '#f19b40');
+  ctx.strokeStyle = mg; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(16, 16, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#49f2ff'; ctx.beginPath(); ctx.arc(16, 16, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f19b40'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(25, 25); ctx.lineTo(34, 34); ctx.stroke();
+  ctx.restore();
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#49f2ff';
-  ctx.font = '700 30px Geist, sans-serif';
-  ctx.fillText('Qscope', 64, 82);
+  ctx.fillStyle = '#f4f6ff';
+  ctx.font = '600 30px Geist, sans-serif';
+  ctx.fillText('Qscope', 112, 78);
   const brandW = ctx.measureText('Qscope').width;
   ctx.fillStyle = '#8a93b8';
-  ctx.font = '500 16px Geist Mono, monospace';
-  ctx.fillText('Q-DAY SIMULATION · SOLANA', 64 + brandW + 18, 80);
+  ctx.font = '500 15px Geist Mono, monospace';
+  ctx.fillText('Q-DAY SIMULATION · SOLANA', 112 + brandW + 18, 76);
 
   // main text
   ctx.fillStyle = '#e8ecff';

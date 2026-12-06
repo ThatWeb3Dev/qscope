@@ -12,7 +12,8 @@ const PALETTE = [
 
 export function startField() {
   const canvas = document.getElementById('field');
-  const N = Math.min(46, Math.max(22, Math.round(innerWidth / 34)));
+  const N = Math.min(26, Math.max(14, Math.round(innerWidth / 60)));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rand = (a, b) => a + Math.random() * (b - a);
   const streaks = Array.from({ length: N }, () => spawn(true));
 
@@ -22,10 +23,10 @@ export function startField() {
     return {
       y: band + rand(-0.06, 0.06),
       x: initial ? rand(-0.2, 1.2) : rand(1.05, 1.4),
-      len: rand(0.12, 0.55),
-      speed: rand(0.00008, 0.00035),
-      thick: rand(0.6, 2.2),
-      alpha: rand(0.25, 0.85),
+      len: rand(0.2, 0.6),
+      speed: reduce ? 0 : rand(0.00003, 0.00009),
+      thick: rand(0.5, 1.4),
+      alpha: rand(0.12, 0.38),
       col: PALETTE[(Math.random() * PALETTE.length) | 0],
       phase: rand(0, 6.28),
     };
@@ -41,15 +42,15 @@ export function startField() {
     last = t;
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
-    mouse.x += (mouse.tx - mouse.x) * 0.08;
-    mouse.y += (mouse.ty - mouse.y) * 0.08;
-    mouse.active += (mouse.target - mouse.active) * 0.05;
+    mouse.x += (mouse.tx - mouse.x) * 0.035;
+    mouse.y += (mouse.ty - mouse.y) * 0.035;
+    mouse.active += (mouse.target - mouse.active) * 0.03;
 
     // cursor glow
     const gr = Math.max(w, h) * 0.32;
     const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, gr);
-    g.addColorStop(0, `rgba(62,150,96,${0.22 * mouse.active})`);
-    g.addColorStop(0.5, `rgba(62,140,110,${0.07 * mouse.active})`);
+    g.addColorStop(0, `rgba(62,150,96,${0.09 * mouse.active})`);
+    g.addColorStop(0.5, `rgba(62,140,110,${0.03 * mouse.active})`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
@@ -57,14 +58,14 @@ export function startField() {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < streaks.length; i++) {
       const s = streaks[i];
-      const baseY = s.y * h + Math.sin(t / 2600 + s.phase) * 6;
-      const near = Math.exp(-Math.pow(baseY - mouse.y, 2) / (2 * 90 * 90)) * mouse.active;
-      s.x -= s.speed * dt * (1 + near * 4);
+      const baseY = s.y * h + Math.sin(t / 5200 + s.phase) * 4;
+      const near = Math.exp(-Math.pow(baseY - mouse.y, 2) / (2 * 140 * 140)) * mouse.active;
+      s.x -= s.speed * dt;
       if (s.x + s.len < -0.05) { streaks[i] = spawn(); continue; }
 
       const x1 = s.x * w, x2 = (s.x + s.len) * w;
-      const pull = (mouse.y - baseY) * 0.35 * near;
-      const a = Math.min(1, s.alpha * (0.55 + near * 1.6));
+      const pull = (mouse.y - baseY) * 0.12 * near;
+      const a = Math.min(0.55, s.alpha * (1 + near * 0.5));
       const [c, core] = s.col;
 
       const grad = ctx.createLinearGradient(x1, 0, x2, 0);
@@ -83,12 +84,12 @@ export function startField() {
       };
       ctx.strokeStyle = grad;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.18;
-      ctx.lineWidth = s.thick * 7 + near * 10;
+      ctx.globalAlpha = 0.1;
+      ctx.lineWidth = s.thick * 6;
       path();
       ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.lineWidth = s.thick + near * 1.2;
+      ctx.lineWidth = s.thick;
       path();
       ctx.stroke();
     }
