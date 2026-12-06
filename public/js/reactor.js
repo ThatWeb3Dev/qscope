@@ -3,7 +3,7 @@ import { fitCanvas, clamp, lerp, easeOut, easeInOut, symColor } from './util.js'
 import { sfx } from './audio.js';
 
 const TAU = Math.PI * 2;
-const C = { cyan: '#49f2ff', violet: '#8c5cff', pink: '#ff3e9d', green: '#38ffb0', amber: '#ffc24b', text: '#e8ecff', dim: '#565e82' };
+const C = { cyan: '#49f2ff', violet: '#8c5cff', pink: '#f0782f', green: '#38ffb0', amber: '#ffc24b', text: '#e8ecff', dim: '#565e82' };
 const HEX = '0123456789abcdef';
 
 export class Reactor {
@@ -96,7 +96,7 @@ export class Reactor {
 
     // backdrop
     const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.75);
-    bg.addColorStop(0, danger ? 'rgba(70,10,45,0.95)' : safe ? 'rgba(6,45,36,0.95)' : 'rgba(22,18,58,0.95)');
+    bg.addColorStop(0, danger ? 'rgba(66,22,22,0.95)' : safe ? 'rgba(6,45,36,0.95)' : 'rgba(22,18,58,0.95)');
     bg.addColorStop(1, '#05060c');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
@@ -179,7 +179,7 @@ export class Reactor {
   drawAddressRing(ctx, cx, cy, r, t) {
     const s = this.address;
     ctx.save();
-    ctx.font = `500 ${Math.max(9, r * 0.045)}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${Math.max(9, r * 0.045)}px Geist Mono, monospace`;
     ctx.fillStyle = 'rgba(200,210,255,0.55)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -238,7 +238,7 @@ export class Reactor {
     ctx.arc(cx, cy, 4 + Math.sin(t * 12) * 1.5, 0, TAU);
     ctx.fill();
     if (p > 0.75) {
-      ctx.font = `700 ${R * 0.08}px Space Grotesk, sans-serif`;
+      ctx.font = `700 ${R * 0.08}px Geist, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillText('TARGET LOCKED', cx, cy + s + R * 0.16);
     }
@@ -252,7 +252,7 @@ export class Reactor {
     const x0 = cx - (cols * cw) / 2, y0 = cy - (rows * chh) / 2;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `600 ${R * 0.072}px JetBrains Mono, monospace`;
+    ctx.font = `600 ${R * 0.072}px Geist Mono, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let i = 0; i < 32; i++) {
@@ -271,7 +271,7 @@ export class Reactor {
       ctx.fillText(byte, x, y + 1);
       if (k < 1 && Math.random() < 0.08) sfx.tick();
     }
-    ctx.font = `500 ${R * 0.05}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.05}px Geist Mono, monospace`;
     ctx.fillStyle = C.cyan;
     ctx.fillText('ED25519 PUBLIC KEY · 32 BYTES · PUBLIC SINCE DAY ONE', cx, y0 + rows * chh + R * 0.14);
     ctx.restore();
@@ -290,7 +290,7 @@ export class Reactor {
       const m = Math.abs(v);
       const px = cx + x * R * 0.86, py = cy + y * R * 0.86;
       let col;
-      if (mood === 'decohere') col = `rgba(255,77,94,${0.12 + m * 0.35})`;
+      if (mood === 'decohere') col = `rgba(222,94,45,${0.12 + m * 0.35})`;
       else col = v > 0 ? `rgba(73,242,255,${0.2 + m * 0.8})` : `rgba(140,92,255,${0.2 + m * 0.8})`;
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -326,9 +326,9 @@ export class Reactor {
     ctx.arc(cx, cy, R * 0.25, -Math.PI / 2, -Math.PI / 2 + TAU * p);
     ctx.stroke();
     ctx.fillStyle = C.text;
-    ctx.font = `700 ${R * 0.13}px Space Grotesk, sans-serif`;
+    ctx.font = `700 ${R * 0.13}px Geist, sans-serif`;
     ctx.fillText(q.toLocaleString('en-US'), cx, cy - R * 0.03);
-    ctx.font = `500 ${R * 0.043}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.043}px Geist Mono, monospace`;
     ctx.fillStyle = C.cyan;
     ctx.fillText('LOGICAL QUBITS', cx, cy + R * 0.09);
 
@@ -344,7 +344,7 @@ export class Reactor {
       ctx.fillStyle = peak === 1 && p > 0.7 ? C.pink : 'rgba(140,160,255,0.55)';
       ctx.fillRect(gx + (i * gw) / bins, gy - bh, gw / bins - 2, bh);
     }
-    ctx.font = `500 ${R * 0.038}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.038}px Geist Mono, monospace`;
     ctx.fillStyle = p > 0.85 ? C.pink : C.dim;
     ctx.textAlign = 'left';
     ctx.fillText(p > 0.85 ? 'PERIOD FOUND ▸ discrete log solvable' : 'quantum Fourier transform · measuring period…', gx, gy + R * 0.07);
@@ -362,7 +362,7 @@ export class Reactor {
         const a = t * 1.7 + (i / 7) * TAU;
         const sx = cx + Math.cos(a) * R * 0.95, sy = cy + Math.sin(a) * R * 0.95;
         const ex = cx + Math.cos(a) * sr, ey = cy + Math.sin(a) * sr;
-        ctx.strokeStyle = 'rgba(255,62,157,0.7)';
+        ctx.strokeStyle = 'rgba(240,120,47,0.7)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
@@ -396,13 +396,13 @@ export class Reactor {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = C.green;
-      ctx.font = `700 ${R * 0.1}px Space Grotesk, sans-serif`;
+      ctx.font = `700 ${R * 0.1}px Geist, sans-serif`;
       ctx.fillText('NO CURVE KEY', cx, cy - R * 0.04);
-      ctx.font = `500 ${R * 0.045}px JetBrains Mono, monospace`;
+      ctx.font = `500 ${R * 0.045}px Geist Mono, monospace`;
       ctx.fillStyle = C.text;
       ctx.fillText((this.kindLabel || 'shielded').toUpperCase(), cx, cy + R * 0.08);
       ctx.fillStyle = C.green;
-      ctx.font = `600 ${R * 0.06}px JetBrains Mono, monospace`;
+      ctx.font = `600 ${R * 0.06}px Geist Mono, monospace`;
       ctx.fillText('ATTACK FAILED', cx, h - R * 0.1);
     }
     ctx.restore();
@@ -415,7 +415,7 @@ export class Reactor {
     for (let k = 0; k < 3; k++) {
       const q = clamp(p * 1.4 - k * 0.18);
       if (q <= 0 || q >= 1) continue;
-      ctx.strokeStyle = `rgba(255,62,157,${1 - q})`;
+      ctx.strokeStyle = `rgba(240,120,47,${1 - q})`;
       ctx.lineWidth = 6 * (1 - q) + 1;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 0.2 + q * R * 1.1, 0, TAU);
@@ -433,7 +433,7 @@ export class Reactor {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = C.pink;
-    ctx.font = `700 ${R * 0.085}px Space Grotesk, sans-serif`;
+    ctx.font = `700 ${R * 0.085}px Geist, sans-serif`;
     ctx.fillText('PRIVATE KEY RECOVERED', cx, cy - bh * 0.2);
     // scramble that settles into a redacted key
     const seed = this.pubHex || '';
@@ -444,9 +444,9 @@ export class Reactor {
       else s += i < 6 ? seed[(i * 7) % 64] || 'f' : '█';
     }
     ctx.fillStyle = C.text;
-    ctx.font = `500 ${R * 0.06}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.06}px Geist Mono, monospace`;
     ctx.fillText(`k = ${s}`, cx, cy + bh * 0.2);
-    ctx.font = `500 ${R * 0.034}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.034}px Geist Mono, monospace`;
     ctx.fillStyle = C.amber;
     ctx.fillText('SIMULATED · NO REAL KEY IS COMPUTED OR STORED', cx, cy + bh * 0.42 + R * 0.05);
     ctx.restore();
@@ -524,7 +524,7 @@ export class Reactor {
       } else {
         ctx.fill();
         ctx.fillStyle = '#05060c';
-        ctx.font = `700 ${cr * sc * 0.75}px Space Grotesk, sans-serif`;
+        ctx.font = `700 ${cr * sc * 0.75}px Geist, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText((c.a.symbol || '?').slice(0, 3), x, y + 1);
@@ -536,10 +536,10 @@ export class Reactor {
     if (p >= 1) this.vaultShown = this.vaultUsd;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `500 ${R * 0.038}px JetBrains Mono, monospace`;
+    ctx.font = `500 ${R * 0.038}px Geist Mono, monospace`;
     ctx.fillStyle = C.cyan;
     ctx.fillText('SIM VAULT', vx, vy - vh * 0.22);
-    ctx.font = `700 ${R * 0.085}px Space Grotesk, sans-serif`;
+    ctx.font = `700 ${R * 0.085}px Geist, sans-serif`;
     ctx.fillStyle = C.text;
     ctx.fillText('$' + this.vaultShown.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }), vx, vy + vh * 0.14);
     ctx.restore();
@@ -550,7 +550,7 @@ export class Reactor {
     this.drawLattice(ctx, cx, cy, R, 0, t, 'decohere');
     ctx.textAlign = 'center';
     ctx.fillStyle = C.amber;
-    ctx.font = `700 ${R * 0.1}px Space Grotesk, sans-serif`;
+    ctx.font = `700 ${R * 0.1}px Geist, sans-serif`;
     ctx.fillText('SIGNAL LOST', cx, cy);
     ctx.restore();
   }

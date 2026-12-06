@@ -73,7 +73,7 @@ const tile = (k, v, d) => `<div class="panel stat"><div class="k">${k}</div><div
 
 function fgColor(v) {
   if (v == null) return '#8a93b8';
-  if (v < 25) return '#ff3e9d';
+  if (v < 25) return '#f0782f';
   if (v < 45) return '#ff9b5a';
   if (v < 55) return '#ffc24b';
   if (v < 75) return '#9be36b';
@@ -84,7 +84,7 @@ function spark(vals) {
   const w = 300, h = 60, max = 100;
   const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * w).toFixed(1)},${(h - (v / max) * h).toFixed(1)}`);
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-    <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#49f2ff"/><stop offset="1" stop-color="#ff3e9d"/></linearGradient></defs>
+    <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#49f2ff"/><stop offset="1" stop-color="#f0782f"/></linearGradient></defs>
     <line x1="0" x2="${w}" y1="${h / 2}" y2="${h / 2}" stroke="rgba(140,160,255,.15)" stroke-dasharray="3 4"/>
     <polyline points="${pts.join(' ')}" fill="none" stroke="url(#sg)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
   </svg>`;
@@ -100,7 +100,7 @@ function animateGauge(canvas, value) {
     const v = value * k;
     const cx = w / 2, cy = h * 0.92, r = Math.min(w / 2, h) * 0.82;
     ctx.clearRect(0, 0, w, h);
-    const segs = [['#ff3e9d', 25], ['#ff9b5a', 45], ['#ffc24b', 55], ['#9be36b', 75], ['#38ffb0', 100]];
+    const segs = [['#f0782f', 25], ['#ff9b5a', 45], ['#ffc24b', 55], ['#9be36b', 75], ['#38ffb0', 100]];
     let from = 0;
     ctx.lineCap = 'butt';
     ctx.lineWidth = r * 0.14;
@@ -137,7 +137,7 @@ function animateGauge(canvas, value) {
     ctx.beginPath();
     ctx.arc(cx, cy, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = '600 11px JetBrains Mono, monospace';
+    ctx.font = '600 11px Geist Mono, monospace';
     ctx.fillStyle = '#8a93b8';
     ctx.textAlign = 'left';
     ctx.fillText('FEAR', cx - r, cy + 16);

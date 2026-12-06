@@ -94,7 +94,7 @@ async function launch(address, go) {
   const pending = scan(address).catch((e) => ({ ok: false, error: e.message }));
 
   // 1. lock
-  tag('LOCKING TARGET', '#ff3e9d');
+  tag('LOCKING TARGET', '#f0782f');
   reactor.setPhase('lock', 1500);
   log(`qscope attack --target <span class="hi">${esc(short(address, 8))}</span> --mode q-day-sim`);
   sfx.lock();
@@ -154,15 +154,15 @@ async function launch(address, go) {
 async function exposedRun(data) {
   if (!skip) await wait(600);
   log('period found → discrete log solved', 'bad');
-  tag('KEY RECOVERED', '#ff3e9d');
+  tag('KEY RECOVERED', '#f0782f');
   reactor.setPhase('key', 1300);
-  flash('rgba(255,62,157,0.35)');
+  flash('rgba(240,120,47,0.35)');
   sfx.crack();
   shake();
   prog(0.72);
   await wait(1300);
 
-  tag('DRAINING · SIMULATED', '#ff3e9d');
+  tag('DRAINING · SIMULATED', '#f0782f');
   reactor.setPhase('drain', 2900);
   log(`moving ${data.assets.length} asset${data.assets.length === 1 ? '' : 's'} to sim vault (nothing really moves)`, 'warn');
   await wait(2900);

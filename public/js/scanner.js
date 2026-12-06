@@ -109,7 +109,7 @@ function holdingsTable(assets, total) {
 function ring(canvas, verdict) {
   const a = { alive: true };
   const target = verdict === 'exposed' ? 1 : 0;
-  const color = verdict === 'exposed' ? '#ff3e9d' : verdict === 'protected' ? '#38ffb0' : '#49f2ff';
+  const color = verdict === 'exposed' ? '#f0782f' : verdict === 'protected' ? '#38ffb0' : '#49f2ff';
   const start = performance.now();
   const frame = (now) => {
     if (!a.alive || !canvas.isConnected) return;
@@ -140,9 +140,9 @@ function ring(canvas, verdict) {
     ctx.fillStyle = '#e8ecff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 28px Space Grotesk, sans-serif';
+    ctx.font = '700 28px Geist, sans-serif';
     ctx.fillText(`${Math.round(p * 100)}%`, cx, cy - 4);
-    ctx.font = '500 9px JetBrains Mono, monospace';
+    ctx.font = '500 9px Geist Mono, monospace';
     ctx.fillStyle = '#8a93b8';
     ctx.fillText('EXPOSURE', cx, cy + 18);
     requestAnimationFrame(frame);
@@ -185,7 +185,7 @@ function curve(canvas, d) {
     }
     ctx.shadowBlur = 0;
 
-    ctx.font = '500 10px JetBrains Mono, monospace';
+    ctx.font = '500 10px Geist Mono, monospace';
     ctx.fillStyle = '#565e82';
     ctx.textAlign = 'left';
     ctx.fillText('x² + y² = 1 + d·x²y²  (stylised)', 8, 14);
@@ -205,11 +205,11 @@ function curve(canvas, d) {
       ctx.setLineDash([]);
       dot(ctx, p1[0], p1[1], '#49f2ff', 5);
       const px = cx + xAt(0) * s, py = cy - sAt(0) * yOf(xAt(0)) * s;
-      dot(ctx, px, py, d.verdict === 'exposed' ? '#ff3e9d' : '#49f2ff', 7 + Math.sin(t * 4) * 1.5);
+      dot(ctx, px, py, d.verdict === 'exposed' ? '#f0782f' : '#49f2ff', 7 + Math.sin(t * 4) * 1.5);
       ctx.fillStyle = '#e8ecff';
-      ctx.font = '600 11px JetBrains Mono, monospace';
+      ctx.font = '600 11px Geist Mono, monospace';
       ctx.fillText('your public key P = k·G', Math.min(px + 12, w - 170), py - 10);
-      ctx.fillStyle = '#ff3e9d';
+      ctx.fillStyle = '#f0782f';
       ctx.fillText('Shor recovers k', 8, h - 10);
     } else {
       const px = cx + s * 0.55 + Math.sin(t) * 4, py = cy - s * 0.95 + Math.cos(t * 1.3) * 4;
@@ -220,7 +220,7 @@ function curve(canvas, d) {
       ctx.setLineDash([]);
       dot(ctx, px, py, '#38ffb0', 7);
       ctx.fillStyle = '#38ffb0';
-      ctx.font = '600 11px JetBrains Mono, monospace';
+      ctx.font = '600 11px Geist Mono, monospace';
       ctx.fillText('address is OFF the curve', Math.max(8, px - 200), py - 14);
       ctx.fillText('no k exists → nothing to recover', 8, h - 10);
     }

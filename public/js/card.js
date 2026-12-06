@@ -11,12 +11,12 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   c.height = H;
   const ctx = c.getContext('2d');
   const exposed = outcome === 'exposed';
-  const accent = exposed ? '#ff3e9d' : '#38ffb0';
+  const accent = exposed ? '#f0782f' : '#38ffb0';
 
   // background
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#07081a');
-  g.addColorStop(1, exposed ? '#1d0718' : '#04170f');
+  g.addColorStop(1, exposed ? '#1f0c0e' : '#04170f');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -33,7 +33,7 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
     ctx.fill();
   }
   const glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, 260);
-  glow.addColorStop(0, exposed ? 'rgba(255,62,157,0.35)' : 'rgba(56,255,176,0.35)');
+  glow.addColorStop(0, exposed ? 'rgba(240,120,47,0.35)' : 'rgba(56,255,176,0.35)');
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(ox - 280, oy - 280, 560, 560);
@@ -75,33 +75,34 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   // header
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#49f2ff';
-  ctx.font = '700 30px Space Grotesk, sans-serif';
+  ctx.font = '700 30px Geist, sans-serif';
   ctx.fillText('Qscope', 64, 82);
+  const brandW = ctx.measureText('Qscope').width;
   ctx.fillStyle = '#8a93b8';
-  ctx.font = '500 16px JetBrains Mono, monospace';
-  ctx.fillText('Q-DAY SIMULATION · SOLANA', 180, 80);
+  ctx.font = '500 16px Geist Mono, monospace';
+  ctx.fillText('Q-DAY SIMULATION · SOLANA', 64 + brandW + 18, 80);
 
   // main text
   ctx.fillStyle = '#e8ecff';
-  ctx.font = '600 40px Space Grotesk, sans-serif';
+  ctx.font = '600 40px Geist, sans-serif';
   ctx.fillText(exposed ? 'I cracked' : 'I tried to crack', 64, 178);
 
   const big = exposed ? formatBig(totalUsd) : 'Shield held';
   let size = 112;
-  ctx.font = `700 ${size}px Space Grotesk, sans-serif`;
+  ctx.font = `700 ${size}px Geist, sans-serif`;
   while (ctx.measureText(big).width > 700 && size > 56) {
     size -= 4;
-    ctx.font = `700 ${size}px Space Grotesk, sans-serif`;
+    ctx.font = `700 ${size}px Geist, sans-serif`;
   }
   const tg = ctx.createLinearGradient(64, 0, 64 + ctx.measureText(big).width, 0);
-  if (exposed) { tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.45, '#49f2ff'); tg.addColorStop(1, '#ff3e9d'); }
+  if (exposed) { tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.5, '#f19b40'); tg.addColorStop(1, '#de5e2d'); }
   else { tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#38ffb0'); }
   ctx.fillStyle = tg;
   ctx.fillText(big, 60, 178 + size + 4);
 
   const y2 = 178 + size + 62;
   ctx.fillStyle = '#c3cbef';
-  ctx.font = '500 26px JetBrains Mono, monospace';
+  ctx.font = '500 26px Geist Mono, monospace';
   ctx.fillText(exposed ? `from ${short(address, 4)}` : `${short(address, 4)} · ${kind || 'no curve key'}`, 64, y2);
 
   // token pills
@@ -110,7 +111,7 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   if (exposed) {
     for (const a of assets.filter((x) => x.usd > 0).slice(0, 4)) {
       const label = `${a.symbol} ${formatBig(a.usd, true)}`;
-      ctx.font = '600 18px JetBrains Mono, monospace';
+      ctx.font = '600 18px Geist Mono, monospace';
       const tw = ctx.measureText(label).width + 44;
       if (px + tw > 780) break;
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -125,14 +126,14 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
       px += tw + 10;
     }
   } else {
-    ctx.font = '500 20px Space Grotesk, sans-serif';
+    ctx.font = '500 20px Geist, sans-serif';
     ctx.fillStyle = '#9ff5d3';
     ctx.fillText('No Ed25519 private key exists for this address.', 64, py + 24);
   }
 
   // rank
   if (rank) {
-    ctx.font = '600 18px JetBrains Mono, monospace';
+    ctx.font = '600 18px Geist Mono, monospace';
     ctx.fillStyle = '#8a93b8';
     ctx.fillText(`RANK · ${rank.toUpperCase()}`, 64, py + 84);
   }
@@ -141,7 +142,7 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   ctx.fillStyle = 'rgba(255,194,75,0.1)';
   ctx.fillRect(0, H - 64, W, 64);
   ctx.fillStyle = '#ffc24b';
-  ctx.font = '600 17px JetBrains Mono, monospace';
+  ctx.font = '600 17px Geist Mono, monospace';
   ctx.fillText('SIMULATION · NO FUNDS MOVED · SOLANA GOES POST-QUANTUM BY 31 MAR 2027', 64, H - 26);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#8a93b8';

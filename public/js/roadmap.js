@@ -65,7 +65,7 @@ function loop(canvas, fn) {
 }
 
 function label(ctx, txt, x, y, color = '#8a93b8', size = 11, align = 'left') {
-  ctx.font = `600 ${size}px JetBrains Mono, monospace`;
+  ctx.font = `600 ${size}px Geist Mono, monospace`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.fillText(txt, x, y);
@@ -108,8 +108,8 @@ function drawCurve(ctx, w, h, t) {
     const k = easeInOut(clamp((cyc - 0.65) / 0.25));
     const end = pts[pts.length - 1];
     label(ctx, 'P', end[0] + 8, end[1] - 6, '#ffffff');
-    ctx.strokeStyle = '#ff3e9d';
-    ctx.shadowColor = '#ff3e9d';
+    ctx.strokeStyle = '#f0782f';
+    ctx.shadowColor = '#f0782f';
     ctx.shadowBlur = 14;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -117,7 +117,7 @@ function drawCurve(ctx, w, h, t) {
     ctx.quadraticCurveTo(cx, cy - s * 1.25, end[0] + (pts[0][0] - end[0]) * k, end[1] + (pts[0][1] - end[1]) * k);
     ctx.stroke();
     ctx.shadowBlur = 0;
-    label(ctx, 'Shor: P → k directly', w - 10, h - 12, '#ff3e9d', 11, 'right');
+    label(ctx, 'Shor: P → k directly', w - 10, h - 12, '#f0782f', 11, 'right');
   }
 }
 
@@ -144,7 +144,7 @@ function drawHash(ctx, w, h, t) {
     const k = easeInOut(clamp((cyc - 0.6) / 0.25));
     const sx = 20 + (n - 1) * (bw + 10) + bw / 2;
     const ex = sx - k * (bw + 10) * 0.75;
-    ctx.strokeStyle = '#ff3e9d';
+    ctx.strokeStyle = '#f0782f';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(sx, y + bh + 26);
@@ -152,14 +152,14 @@ function drawHash(ctx, w, h, t) {
     ctx.stroke();
     if (k > 0.95) {
       const wx = ex - 8;
-      ctx.strokeStyle = '#ff4d5e';
+      ctx.strokeStyle = '#de5e2d';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(wx - 9, y + bh + 17); ctx.lineTo(wx + 9, y + bh + 35);
       ctx.moveTo(wx + 9, y + bh + 17); ctx.lineTo(wx - 9, y + bh + 35);
       ctx.stroke();
     }
-    label(ctx, 'go backwards: impossible, even for quantum', w - 10, h - 12, '#ff3e9d', 10.5, 'right');
+    label(ctx, 'go backwards: impossible, even for quantum', w - 10, h - 12, '#f0782f', 10.5, 'right');
   }
 }
 const superscript = (n) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[n] || n;
@@ -193,7 +193,7 @@ function drawLattice(ctx, w, h, t) {
   // wandering attacker
   const ax = cx + Math.sin(t * 1.3) * w * 0.33 + Math.sin(t * 3.1) * 12;
   const ay = cy + Math.cos(t * 0.9) * h * 0.28 + Math.cos(t * 2.3) * 10;
-  ctx.strokeStyle = 'rgba(255,62,157,0.8)';
+  ctx.strokeStyle = 'rgba(240,120,47,0.8)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(ax, ay, 9, 0, Math.PI * 2);
@@ -203,5 +203,5 @@ function drawLattice(ctx, w, h, t) {
   ctx.lineTo(ax + 13, ay + 13);
   ctx.stroke();
   label(ctx, 'secret: one short vector', 10, 18, '#38ffb0');
-  label(ctx, 'attacker: still searching…', w - 10, h - 10, '#ff3e9d', 11, 'right');
+  label(ctx, 'attacker: still searching…', w - 10, h - 10, '#f0782f', 11, 'right');
 }

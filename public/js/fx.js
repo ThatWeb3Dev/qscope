@@ -1,46 +1,99 @@
 import { fitCanvas } from './util.js';
 
-// ---------- Background: drifting "qubit" particles with entanglement lines ----------
+// ---------- Background: light streaks that react to the cursor ----------
+// Horizontal beams of violet, teal and green light drift across the page. Beams near the pointer
+// bend toward it, speed up and brighten, and a soft green glow follows the cursor.
+const PALETTE = [
+  ['184,107,255', '230,200,255'], // violet
+  ['95,214,208', '210,255,250'], // teal
+  ['110,231,160', '225,255,235'], // green
+  ['120,170,255', '220,235,255'], // blue
+];
+
 export function startField() {
   const canvas = document.getElementById('field');
-  const pts = [];
-  const N = Math.min(90, Math.round((innerWidth * innerHeight) / 16000));
-  for (let i = 0; i < N; i++) {
-    pts.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.00012, vy: (Math.random() - 0.5) * 0.00012, p: Math.random() * 6.28 });
-  }
-  let mx = -1, my = -1;
-  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
+  const N = Math.min(46, Math.max(22, Math.round(innerWidth / 34)));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const streaks = Array.from({ length: N }, () => spawn(true));
 
+  function spawn(initial = false) {
+    // cluster beams in two soft bands, like a long-exposure photo
+    const band = Math.random() < 0.55 ? rand(0.25, 0.45) : rand(0.55, 0.85);
+    return {
+      y: band + rand(-0.06, 0.06),
+      x: initial ? rand(-0.2, 1.2) : rand(1.05, 1.4),
+      len: rand(0.12, 0.55),
+      speed: rand(0.00008, 0.00035),
+      thick: rand(0.6, 2.2),
+      alpha: rand(0.25, 0.85),
+      col: PALETTE[(Math.random() * PALETTE.length) | 0],
+      phase: rand(0, 6.28),
+    };
+  }
+
+  const mouse = { x: innerWidth * 0.7, y: innerHeight * 0.35, tx: innerWidth * 0.7, ty: innerHeight * 0.35, active: 0, target: 0 };
+  addEventListener('pointermove', (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; mouse.target = 1; });
+  document.addEventListener('pointerleave', () => { mouse.target = 0; });
+
+  let last = performance.now();
   const frame = (t) => {
+    const dt = Math.min(50, t - last);
+    last = t;
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
-    for (const p of pts) {
-      p.x = (p.x + p.vx + 1) % 1;
-      p.y = (p.y + p.vy + 1) % 1;
+    mouse.x += (mouse.tx - mouse.x) * 0.08;
+    mouse.y += (mouse.ty - mouse.y) * 0.08;
+    mouse.active += (mouse.target - mouse.active) * 0.05;
+
+    // cursor glow
+    const gr = Math.max(w, h) * 0.32;
+    const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, gr);
+    g.addColorStop(0, `rgba(62,150,96,${0.22 * mouse.active})`);
+    g.addColorStop(0.5, `rgba(62,140,110,${0.07 * mouse.active})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < streaks.length; i++) {
+      const s = streaks[i];
+      const baseY = s.y * h + Math.sin(t / 2600 + s.phase) * 6;
+      const near = Math.exp(-Math.pow(baseY - mouse.y, 2) / (2 * 90 * 90)) * mouse.active;
+      s.x -= s.speed * dt * (1 + near * 4);
+      if (s.x + s.len < -0.05) { streaks[i] = spawn(); continue; }
+
+      const x1 = s.x * w, x2 = (s.x + s.len) * w;
+      const pull = (mouse.y - baseY) * 0.35 * near;
+      const a = Math.min(1, s.alpha * (0.55 + near * 1.6));
+      const [c, core] = s.col;
+
+      const grad = ctx.createLinearGradient(x1, 0, x2, 0);
+      grad.addColorStop(0, `rgba(${c},0)`);
+      grad.addColorStop(0.35, `rgba(${c},${a * 0.6})`);
+      grad.addColorStop(0.5, `rgba(${core},${a})`);
+      grad.addColorStop(0.65, `rgba(${c},${a * 0.6})`);
+      grad.addColorStop(1, `rgba(${c},0)`);
+
+      // beam bends toward the cursor where it passes under it
+      const mx = Math.min(Math.max(mouse.x, x1), x2);
+      const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(x1, baseY);
+        ctx.quadraticCurveTo(mx, baseY + pull * 2, x2, baseY);
+      };
+      ctx.strokeStyle = grad;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.18;
+      ctx.lineWidth = s.thick * 7 + near * 10;
+      path();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = s.thick + near * 1.2;
+      path();
+      ctx.stroke();
     }
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      const ax = a.x * w, ay = a.y * h;
-      for (let j = i + 1; j < pts.length; j++) {
-        const b = pts[j];
-        const dx = ax - b.x * w, dy = ay - b.y * h;
-        const d = Math.hypot(dx, dy);
-        if (d < 140) {
-          ctx.strokeStyle = `rgba(120,140,255,${(1 - d / 140) * 0.12})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(b.x * w, b.y * h);
-          ctx.stroke();
-        }
-      }
-      const near = mx >= 0 ? Math.max(0, 1 - Math.hypot(ax - mx, ay - my) / 220) : 0;
-      const s = 1.2 + Math.sin(t / 900 + a.p) * 0.6 + near * 2.5;
-      ctx.fillStyle = near > 0.05 ? `rgba(73,242,255,${0.4 + near * 0.6})` : 'rgba(160,175,255,0.45)';
-      ctx.beginPath();
-      ctx.arc(ax, ay, s, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -50,7 +103,7 @@ export function startField() {
 const parts = [];
 let running = false;
 
-export function burst(x, y, { count = 80, colors = ['#49f2ff', '#8c5cff', '#ff3e9d', '#ffffff'], hex = true, speed = 9 } = {}) {
+export function burst(x, y, { count = 80, colors = ['#49f2ff', '#8c5cff', '#f0782f', '#ffffff'], hex = true, speed = 9 } = {}) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
     const v = (0.3 + Math.random()) * speed;
@@ -86,7 +139,7 @@ function loop() {
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.c;
     if (p.txt) {
-      ctx.font = '600 12px JetBrains Mono, monospace';
+      ctx.font = '600 12px Geist Mono, monospace';
       ctx.fillText(p.txt, p.x, p.y);
     } else {
       ctx.save();
