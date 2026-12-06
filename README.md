@@ -16,6 +16,7 @@ Track: **Data and Visualisation** · Built for the CoinMarketCap "Build with CMC
 | --- | --- |
 | **Raid** | Paste a wallet → target lock → public key extraction → Shor's algorithm on a 260-qubit lattice → key "recovered" → tokens fly into your sim vault, priced by CMC. Quantum Points, ranks, raid log, and a 1200×630 share card (Post on X / Copy image / Download). |
 | **Scanner** | Full report for any address: exposure ring, Ed25519 curve check, account owner, checklist, value at risk, holdings table with CMC prices and 24h change, and what to do next. |
+| **Exposure Map** | Squarified treemap of the whole Solana ecosystem from CMC: tile size = market cap, colour = 24h or 7d change, Top 25/50/100, a toggle to hide SOL and stablecoins, hover details and click-through to CoinMarketCap. Headline shows the total value secured by Ed25519 signatures today. |
 | **Roadmap** | Live countdown to 31 Mar 2027, animated explainers (elliptic curve vs hash chain vs lattice), and the dated Solana post-quantum timeline. |
 | **FUD Meter** | CMC Fear & Greed gauge with 30-day history, SOL price, market cap, volume and BTC dominance, plus FUD-vs-fact flip cards. |
 | **Under the hood** | Drawer listing every CMC call the server made for you, with status, latency and a trimmed copy of the real response. |
@@ -36,6 +37,9 @@ A Solana address is the raw 32-byte Ed25519 public key. Qscope decodes it and ch
 | `GET /v2/cryptocurrency/info?address=` | Maps each SPL token mint address in a wallet to its CMC asset, name and logo | `lib/cmc.js` |
 | `GET /v3/fear-and-greed/latest` | FUD Meter gauge | `api/market.js` |
 | `GET /v3/fear-and-greed/historical` | 30-day mood line | `api/market.js` |
+| `GET /v1/cryptocurrency/categories` | Finds the id of the "Solana Ecosystem" category (cached 24h) | `api/ecosystem.js` |
+| `GET /v1/cryptocurrency/category?id=` | Every asset in the Solana ecosystem with price, market cap, 24h/7d change and volume, for the Exposure Map | `api/ecosystem.js` |
+| `GET /v1/cryptocurrency/listings/latest` | Fallback for the Exposure Map, filtered to Solana-platform tokens | `api/ecosystem.js` |
 | `GET /v1/global-metrics/quotes/latest` | Total market cap, 24h change, volume, BTC dominance | `api/market.js` |
 
 All calls run in Vercel server functions, so the key never reaches the browser.
@@ -91,6 +95,7 @@ Without `CMC_API_KEY` the app falls back to CoinMarketCap's Keyless trial routes
 ```
 api/scan.js      chain read + verdict + CMC pricing
 api/market.js    Fear & Greed, global metrics, SOL quote
+api/ecosystem.js Solana ecosystem treemap data (category, listings fallback)
 lib/solana.js    RPC, Ed25519 on-curve check, classification
 lib/cmc.js       CMC client (pro / keyless), call log, holdings pricing
 public/          static app (no framework): reactor.js draws the attack, card.js the share card

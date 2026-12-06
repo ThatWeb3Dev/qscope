@@ -35,6 +35,7 @@
     <nav class="tabs" role="tablist">
       <button data-go="raid" class="active">⚛ Raid</button>
       <button data-go="scan">Scanner</button>
+      <button data-go="map">Exposure Map</button>
       <button data-go="roadmap">Roadmap</button>
       <button data-go="fud">FUD Meter</button>
     </nav>
@@ -123,6 +124,25 @@
       </form>
       <div class="err" id="scanErr"></div>
       <div class="report" id="report"></div>
+    </section>
+
+    <!-- ================= EXPOSURE MAP ================= -->
+    <section class="tab" id="tab-map">
+      <div class="sec-head">
+        <p class="eyebrow">Solana Exposure Map · live from CoinMarketCap</p>
+        <h2><span id="mapTotal">$—</span> sits on Solana.<br /><span class="grad">Ed25519 signatures guard it today.</span></h2>
+        <p>Every asset in the Solana ecosystem, sized by market cap and coloured by price change. All of it moves through accounts signed with Ed25519 today, which is exactly what Solana’s post-quantum upgrade will protect. Hover a tile for details, click to open it on CoinMarketCap.</p>
+      </div>
+      <div class="map-controls">
+        <div class="seg" id="mapLimit"><button data-n="25">Top 25</button><button data-n="50" class="on">Top 50</button><button data-n="100">Top 100</button></div>
+        <div class="seg" id="mapMetric"><button data-m="change24h" class="on">24h</button><button data-m="change7d">7d</button></div>
+        <div class="seg" id="mapScope"><button data-s="all" class="on">All assets</button><button data-s="tokens">Hide SOL + stablecoins</button></div>
+        <div class="legend"><span>−12%</span><i></i><span>+12%</span></div>
+      </div>
+      <div class="err" id="mapErr"></div>
+      <div class="panel treemap-wrap"><div id="treemap"></div></div>
+      <div class="foot-note" id="mapSource"></div>
+      <div class="map-stats" id="mapStats"></div>
     </section>
 
     <!-- ================= ROADMAP ================= -->

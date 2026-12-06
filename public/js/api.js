@@ -17,6 +17,7 @@ async function getJson(url) {
 
 export const scan = (address) => getJson(`/api/scan?address=${encodeURIComponent(address)}`);
 export const market = () => getJson('/api/market');
+export const ecosystem = (limit = 100) => getJson(`/api/ecosystem?limit=${limit}`);
 
 function setMode(m) {
   mode = m;
@@ -30,6 +31,9 @@ const ENDPOINTS = [
   ['/v2/cryptocurrency/info?address=', 'Maps an SPL token mint address to its CoinMarketCap asset, name and logo'],
   ['/v3/fear-and-greed/latest', 'Current market mood for the FUD Meter gauge'],
   ['/v3/fear-and-greed/historical', '30-day mood line under the gauge'],
+  ['/v1/cryptocurrency/categories', 'Finds the “Solana Ecosystem” category id'],
+  ['/v1/cryptocurrency/category', 'Every asset in the Solana ecosystem with market cap, price and 24h/7d change (Exposure Map)'],
+  ['/v1/cryptocurrency/listings/latest', 'Fallback for the Exposure Map: listings filtered to Solana-platform tokens'],
   ['/v1/global-metrics/quotes/latest', 'Total crypto market cap, volume and BTC dominance'],
 ];
 

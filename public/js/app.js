@@ -4,12 +4,13 @@ import { initRaid } from './raid.js';
 import { initScanner, runScan } from './scanner.js';
 import { initRoadmap, onShowRoadmap } from './roadmap.js';
 import { initFud, onShowFud } from './fud.js';
+import { initMap, onShowMap } from './map.js';
 import { paintHud } from './state.js';
 import { renderHood } from './api.js';
 import { isMuted, toggleMute } from './audio.js';
 import { applyTheme, toggleTheme, isLight } from './theme.js';
 
-const TABS = ['raid', 'scan', 'roadmap', 'fud'];
+const TABS = ['raid', 'scan', 'map', 'roadmap', 'fud'];
 
 function go(tab, arg) {
   if (!TABS.includes(tab)) tab = 'raid';
@@ -19,6 +20,7 @@ function go(tab, arg) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (tab === 'roadmap') onShowRoadmap();
   if (tab === 'fud') onShowFud();
+  if (tab === 'map') onShowMap();
   if (tab === 'scan' && arg) runScan(arg);
 }
 
@@ -47,6 +49,7 @@ initRaid({ go });
 initScanner();
 initRoadmap();
 initFud();
+initMap();
 paintHud();
 clock();
 setInterval(clock, 30_000);
