@@ -17,10 +17,13 @@ const FACTS = [
 export function initMarket() {
   addEventListener('qs-currency', () => data && render());
   addEventListener('qs-theme', () => data && drawGauge());
+  let t;
+  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => data && drawGauge(), 150); });
 }
 
 export async function onShowMarket() {
-  if (data || loading) return;
+  if (data) { sweep = performance.now(); requestAnimationFrame(drawGauge); return; }
+  if (loading) return;
   loading = true;
   const res = await market().catch((e) => ({ ok: false, errors: [e.message] }));
   loading = false;
@@ -71,6 +74,7 @@ function render() {
 }
 
 let sweep = 0;
+let retries = 0;
 function spark(vals) {
   const w = 300, h = 56;
   const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * w).toFixed(1)},${(h - (v / 100) * h).toFixed(1)}`);
@@ -81,10 +85,15 @@ function drawGauge() {
   const canvas = $('#gaugeCv');
   if (!canvas || !data?.fearGreed) return;
   const { ctx, w, h } = fitCanvas(canvas);
-  if (w < 40) return;
+  // canvas not laid out yet (view hidden or still fading in): try again on the next frame
+  if (w < 40) { if (++retries < 120) requestAnimationFrame(drawGauge); return; }
+  retries = 0;
   const c = ink();
-  const k = Math.min(1, (performance.now() - sweep) / 1400);
-  const v = data.fearGreed.value * (1 - Math.pow(1 - k, 3));
+  const k = Math.min(1, (performance.now() - sweep) / 1800);
+  // needle starts at neutral (50) and settles on the reading with a small overshoot
+  const target = data.fearGreed.value;
+  const e = k >= 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * Math.PI * 2.2);
+  const v = Math.max(0, Math.min(100, 50 + (target - 50) * e));
   const cx = w / 2, cy = h * 0.82, r = Math.min(w * 0.46, h * 0.76);
   ctx.clearRect(0, 0, w, h);
   // 50 fine engraved ticks; the filled part shows the reading

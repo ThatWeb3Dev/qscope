@@ -21,7 +21,7 @@ export function initScanner() {
     }
   });
   addEventListener('qs-currency', () => last && render(last, false));
-  addEventListener('qs-theme', () => last && drawCurve($('#curveCv'), last));
+  addEventListener('qs-theme', () => last && paintCurve($('#curveCv'), last, 99));
   renderRecent();
 }
 
@@ -229,24 +229,59 @@ function openToken(a) {
     <h4>Quantum note</h4><p class="desc">Tokens sit in accounts controlled by the holder’s key. In an Ed25519 wallet they share that wallet’s exposure until it registers a post-quantum key.</p>`, 'token');
 }
 
-// ---------------------------------------------------------------- key anatomy (static drawing)
+// ---------------------------------------------------------------- key anatomy (animated)
+// The curve draws in, the scalar-multiplication hops travel from G to P, then P keeps a slow pulse.
+let curveAnim = { raf: 0, start: 0, d: null };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function drawCurve(canvas, d) {
   if (!canvas) return;
+  cancelAnimationFrame(curveAnim.raf);
+  curveAnim = { raf: 0, start: performance.now(), d, last: 0 };
+  const step = (now) => {
+    if (!canvas.isConnected) return;
+    if (canvas.offsetParent !== null && now - curveAnim.last > 33) { paintCurve(canvas, d, reduceMotion ? 99 : (now - curveAnim.start) / 1000); curveAnim.last = now; }
+    if (!reduceMotion) curveAnim.raf = requestAnimationFrame(step);
+  };
+  curveAnim.raf = requestAnimationFrame(step);
+}
+
+function label(ctx, txt, x, y, align, c, color) {
+  ctx.font = '500 11px Geist Mono, monospace';
+  const w = ctx.measureText(txt).width + 14;
+  const x0 = align === 'right' ? x - w : x;
+  ctx.fillStyle = c.surface;
+  ctx.strokeStyle = c.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x0, y - 15, w, 22, 11) : ctx.rect(x0, y - 15, w, 22);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.fillText(txt, x0 + 7, y);
+}
+
+function paintCurve(canvas, d, t) {
   const { ctx, w, h } = fitCanvas(canvas);
   if (w < 40) return;
   const c = ink();
-  const cx = w / 2, cy = h / 2, s = Math.min(w, h) * 0.4;
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const cx = w / 2, cy = h / 2 + 10, s = Math.min(w, h) * 0.34;
   const D = -30;
   const yOf = (x) => Math.sqrt(Math.max(0, (1 - x * x) / (1 - D * x * x)));
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = c.line;
-  ctx.lineWidth = 1;
+
+  // axes + curve drawing in
+  const intro = ease(t / 1.2);
+  ctx.strokeStyle = c.line; ctx.lineWidth = 1;
+  ctx.globalAlpha = intro;
   ctx.beginPath(); ctx.moveTo(cx - s * 1.15, cy); ctx.lineTo(cx + s * 1.15, cy); ctx.moveTo(cx, cy - s * 1.15); ctx.lineTo(cx, cy + s * 1.15); ctx.stroke();
-  ctx.strokeStyle = c.text;
-  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = c.text; ctx.lineWidth = 1.4;
   for (const sy of [1, -1]) {
     ctx.beginPath();
-    for (let i = 0; i <= 220; i++) {
+    const n = Math.floor(220 * intro);
+    for (let i = 0; i <= n; i++) {
       const x = -1 + (2 * i) / 220;
       const px = cx + x * s, py = cy - sy * yOf(x) * s;
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
@@ -254,40 +289,71 @@ function drawCurve(canvas, d) {
     ctx.stroke();
   }
   ctx.font = '500 10.5px Geist Mono, monospace';
-  ctx.fillStyle = c.muted;
-  ctx.textAlign = 'left';
+  ctx.fillStyle = c.muted; ctx.textAlign = 'left';
   ctx.fillText('x² + y² = 1 + d·x²y²  (stylised Edwards curve)', 4, 14);
+
   const bytes = (d.publicKeyHex || '00').match(/../g).map((x) => parseInt(x, 16));
   if (d.onCurve) {
-    const x0 = ((bytes[0] / 255) * 2 - 1) * 0.9;
+    const x0 = ((bytes[0] / 255) * 2 - 1) * 0.85;
     const sg = bytes[7] & 1 ? 1 : -1;
-    const px = cx + x0 * s, py = cy - sg * yOf(x0) * s;
-    // generator G and a few scalar-multiple hops leading to P
+    const P = [cx + x0 * s, cy - sg * yOf(x0) * s];
     const hops = [0.93, 0.5, -0.2, -0.7].map((x, i) => [cx - x * s, cy - (i % 2 ? -1 : 1) * yOf(-x) * s]);
-    ctx.setLineDash([3, 4]);
-    ctx.strokeStyle = c.muted;
-    ctx.beginPath(); ctx.moveTo(...hops[0]); hops.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.lineTo(px, py); ctx.stroke();
-    ctx.setLineDash([]);
-    hops.forEach((p, i) => { ctx.fillStyle = i ? c.muted : c.text; ctx.beginPath(); ctx.arc(...p, i ? 2.5 : 4, 0, Math.PI * 2); ctx.fill(); });
-    ctx.fillStyle = c.text; ctx.fillText('G', hops[0][0] + 8, hops[0][1] - 6);
-    ctx.fillStyle = d.verdict === 'exposed' ? c.risk : c.text;
-    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = c.text;
-    ctx.fillText('P = k·G  (your address)', Math.min(px + 10, w - 170), py - 10);
-    ctx.fillStyle = c.muted;
-    ctx.fillText('k is the private key. Shor’s algorithm could recover it from P.', 4, h - 6);
+    const path = [...hops, P];
+    // hops travel from G to P between 1.0 s and 3.2 s
+    const prog = ease((t - 1.0) / 2.2) * (path.length - 1);
+    const done = Math.floor(prog), frac = prog - done;
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = c.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(...path[0]);
+    for (let i = 1; i <= done; i++) ctx.lineTo(...path[i]);
+    if (done < path.length - 1) { const a = path[done], b = path[done + 1]; ctx.lineTo(a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac); }
+    ctx.stroke(); ctx.setLineDash([]);
+    if (t > 1.0) {
+      for (let i = 1; i <= Math.min(done, hops.length - 1); i++) { ctx.fillStyle = c.muted; ctx.beginPath(); ctx.arc(...hops[i], 2.5, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.globalAlpha = intro;
+    ctx.fillStyle = c.text; ctx.beginPath(); ctx.arc(...hops[0], 4, 0, Math.PI * 2); ctx.fill();
+    label(ctx, 'G', hops[0][0] - 8, hops[0][1] - 14, 'right', c, c.text);
+    ctx.globalAlpha = 1;
+
+    if (prog >= path.length - 1 - 1e-6) {
+      const since = t - 3.2;
+      const appear = ease(since / 0.5);
+      const col = d.verdict === 'exposed' ? c.risk : c.text;
+      // slow pulse ring around P (every 2.8 s)
+      const ph = (since % 2.8) / 2.8;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2;
+      ctx.globalAlpha = (1 - ph) * 0.6 * appear;
+      ctx.beginPath(); ctx.arc(...P, 6 + ph * 18, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = appear;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(...P, 5.5, 0, Math.PI * 2); ctx.fill();
+      // label pushed outward from the centre so it never sits on the curve or the hops
+      const dx = P[0] - cx, dy = P[1] - cy, len = Math.hypot(dx, dy) || 1;
+      const lx = P[0] + (dx / len) * 22, ly = P[1] + (dy / len) * 22 + (dy < 0 ? -4 : 14);
+      const right = dx < 0;
+      label(ctx, 'P = k·G · your address', Math.max(8, Math.min(w - 8, lx)), Math.max(44, Math.min(h - 30, ly)), right ? 'right' : 'left', c, c.text);
+      ctx.globalAlpha = 1;
+      ctx.font = '500 10.5px Geist Mono, monospace';
+      ctx.fillStyle = c.muted; ctx.textAlign = 'left';
+      ctx.globalAlpha = appear;
+      ctx.fillText('k is the private key. Shor’s algorithm could recover it from P.', 4, h - 6);
+      ctx.globalAlpha = 1;
+    }
   } else {
     const nx = cx + s * 0.55, ny = cy - yOf(0.55) * s;
-    const px = nx + 18, py = cy - s * 1.0;
+    const float = Math.sin(t * 1.2) * 4 * intro;
+    const px = nx + 18, py = cy - s * 1.0 + float;
+    const appear = ease((t - 1.0) / 0.8);
+    ctx.globalAlpha = appear;
     ctx.setLineDash([3, 4]);
     ctx.strokeStyle = c.muted;
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = c.safe; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = c.text; ctx.textAlign = 'right';
-    ctx.fillText('address is off the curve', px - 12, py + 4);
-    ctx.textAlign = 'left'; ctx.fillStyle = c.muted;
+    label(ctx, 'address is off the curve', px - 14, py + 4, 'right', c, c.text);
+    ctx.font = '500 10.5px Geist Mono, monospace';
+    ctx.fillStyle = c.muted; ctx.textAlign = 'left';
     ctx.fillText('No k exists, so there is nothing to recover.', 4, h - 6);
+    ctx.globalAlpha = 1;
   }
 }
 
