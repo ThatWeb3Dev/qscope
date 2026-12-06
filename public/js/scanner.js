@@ -132,6 +132,8 @@ function render(d, scroll) {
   $('#dlReport').onclick = () => downloadReport(d, score);
   drawCurve($('#curveCv'), d);
   reveal($('#report'), '.card, .report-head');
+  // re-renders (currency switch) should not fade the report out and in again
+  if (!scroll) $('#report').querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
   if (scroll) countUp($('#vBig'), total, { ms: 1400, fmt: money });
   requestAnimationFrame(() => setTimeout(() => {
     $('#report').querySelectorAll('circle.arc').forEach((c) => c.setAttribute('stroke-dasharray', `${c.dataset.len} ${2 * Math.PI * 70}`));
