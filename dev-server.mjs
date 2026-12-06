@@ -3,6 +3,15 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+
+// Load .env without extra dependencies (works on any Node 18+).
+if (existsSync('.env')) {
+  for (const line of readFileSync('.env', 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  }
+}
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = join(process.cwd(), 'public');
