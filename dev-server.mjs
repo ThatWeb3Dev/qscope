@@ -32,7 +32,14 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
     res.end(body);
   } catch (e) {
-    res.writeHead(e.code === 'ENOENT' || e.code === 'ERR_MODULE_NOT_FOUND' ? 404 : 500, { 'content-type': 'text/plain' });
+    const status = e.code === 'ENOENT' || e.code === 'ERR_MODULE_NOT_FOUND' ? 404 : 500;
+    console.error(`[qscope] ${req.url} → ${status}: ${e.message}`);
+    if (url.pathname.startsWith('/api/')) {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      const hint = /does not provide an export|SyntaxError/.test(e.message) ? ' (code was updated: stop the server with Ctrl+C and run npm run dev again)' : '';
+      return res.end(JSON.stringify({ ok: false, error: `Dev server: ${e.message}${hint}` }));
+    }
+    res.writeHead(status, { 'content-type': 'text/plain' });
     res.end(String(e.message));
   }
 }).listen(PORT, () => console.log(`Qscope on http://localhost:${PORT}`));
