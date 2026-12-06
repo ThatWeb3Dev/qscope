@@ -210,7 +210,7 @@ async function showResult(data, go) {
         <div class="label">${exposed ? 'Simulated loot' : 'Attack failed'}</div>
         <div class="amount" id="lootAmt">${exposed ? '$0.00' : 'Shield held 🛡'}</div>
         <div class="from">${exposed ? `cracked from <b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}` : `<b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}`}</div>
-        ${exposed ? `<div class="assets">${top.length ? top.map(assetRow).join('') : '<div class="muted">Empty wallet. Nothing to take, but its key is exposed all the same.</div>'}</div>` : `<p class="muted" style="margin-top:16px;line-height:1.55">${esc(data.why)}<br/><span style="color:#c3cbef">${esc(data.note || '')}</span></p>`}
+        ${exposed ? `<div class="assets">${top.length ? top.map(assetRow).join('') : '<div class="muted">Empty wallet. Nothing to take, but its key is exposed all the same.</div>'}</div>` : `<p class="muted" style="margin-top:16px;line-height:1.55">${esc(data.why)}<br/><span>${esc(data.note || '')}</span></p>`}
         <div class="rankbox">
           <div class="row"><span>+${num(points)} QP · total ${num(r.after)}</span><b>${esc(rank.name)}</b></div>
           <div class="bar"><i id="rankBar"></i></div>

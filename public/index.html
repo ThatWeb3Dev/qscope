@@ -11,6 +11,10 @@
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
+  <script>
+    // set the theme before first paint to avoid a flash
+    try { const t = JSON.parse(localStorage.getItem('qs-theme')); if (t === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+  </script>
 </head>
 <body>
   <canvas id="field" aria-hidden="true"></canvas>
@@ -37,6 +41,7 @@
     <div class="hud">
       <span class="chip qday" title="Solana's target for post-quantum asset security on mainnet: 31 Mar 2027"><span class="dot"></span><span class="k">PQ shield in</span><b id="qdayChip">--</b></span>
       <span class="chip qp" title="Quantum Points from your simulated raids"><span class="k">QP</span><b id="qpChip">0</b><span class="k" id="rankChip">Qubit Rookie</span></span>
+      <button class="icon-btn theme-btn" id="themeBtn" title="Switch to light mode" aria-label="Toggle light and dark mode">☀</button>
       <button class="icon-btn" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">🔊</button>
     </div>
   </header>

@@ -353,3 +353,60 @@ footer .cmc b { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ====================== Light mode ====================== */
+.theme-btn { font-size: 15px; }
+:root[data-theme='light'] {
+  --bg: #f5f6fb;
+  --panel: rgba(255, 255, 255, 0.82);
+  --panel-solid: #ffffff;
+  --line: rgba(20, 28, 80, 0.1);
+  --line-strong: rgba(20, 28, 80, 0.2);
+  --cyan: #0b98b0;
+  --violet: #6a40df;
+  --pink: #d9621f;
+  --green: #0c9a6a;
+  --amber: #a86d12;
+  --red: #c2491f;
+  --text: #0e1126;
+  --muted: #545b7c;
+  --dim: #8b91ae;
+  color-scheme: light;
+}
+:root[data-theme='light'] .grain {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse 55% 45% at 82% 0%, rgba(62, 160, 100, 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 0% 85%, rgba(140, 92, 255, 0.08), transparent 70%);
+}
+:root[data-theme='light'] .top { background: linear-gradient(180deg, rgba(245,246,251,0.94), rgba(245,246,251,0.7)); }
+:root[data-theme='light'] .brand .name { color: var(--text); }
+:root[data-theme='light'] .tabs { background: rgba(255,255,255,0.7); }
+:root[data-theme='light'] .tabs button.active { color: #fff; background: linear-gradient(90deg, #0b98b0, #6a40df); box-shadow: 0 6px 20px -6px rgba(106,64,223,0.5); }
+:root[data-theme='light'] .chip, :root[data-theme='light'] .icon-btn { background: rgba(255,255,255,0.75); }
+:root[data-theme='light'] .grad { background-image: linear-gradient(92deg, #0b98b0 0%, #6a40df 38%, #e0742a 72%, #c2491f 100%); }
+:root[data-theme='light'] .target { background: rgba(255,255,255,0.92); box-shadow: 0 0 0 1px rgba(11,152,176,0.08), 0 20px 60px -24px rgba(106,64,223,0.35); }
+:root[data-theme='light'] .btn { color: #fff; }
+:root[data-theme='light'] .btn.ghost { color: var(--text); background: rgba(255,255,255,0.8); }
+:root[data-theme='light'] .panel { box-shadow: 0 1px 2px rgba(20,28,80,0.04), 0 12px 32px -18px rgba(20,28,80,0.18); }
+:root[data-theme='light'] #log, :root[data-theme='light'] .call pre { color: #36406e; }
+:root[data-theme='light'] .loot.exposed .amount { background-image: linear-gradient(92deg, #c2491f, #e0742a 45%, #9a2f44); text-shadow: none; }
+:root[data-theme='light'] .loot.shielded .amount { text-shadow: none; }
+:root[data-theme='light'] .asset, :root[data-theme='light'] .todo .t { background: rgba(255,255,255,0.7); }
+:root[data-theme='light'] .asset .logo, :root[data-theme='light'] .tok img, :root[data-theme='light'] .tok .ph { background: #e8eaf5; }
+:root[data-theme='light'] .calm { color: #0c5c43; background: rgba(12,154,106,0.07); border-color: rgba(12,154,106,0.25); }
+:root[data-theme='light'] .verdict .note { color: var(--muted); }
+:root[data-theme='light'] .countdown .u b { background-image: linear-gradient(180deg, #0e1126, #0c9a6a); }
+:root[data-theme='light'] .flip .f { background: linear-gradient(160deg, rgba(217,98,31,0.12), #ffffff); }
+:root[data-theme='light'] .flip .b { background: linear-gradient(160deg, rgba(12,154,106,0.14), #ffffff); }
+:root[data-theme='light'] .flip .b p { color: #0d4d39; }
+:root[data-theme='light'] .drawer { background: rgba(250,251,255,0.98); }
+:root[data-theme='light'] .toast { background: #ffffff; box-shadow: 0 12px 30px -12px rgba(20,28,80,0.3); }
+:root[data-theme='light'] .rankbox { background: linear-gradient(90deg, rgba(11,152,176,0.07), rgba(106,64,223,0.07)); }
+:root[data-theme='light'] .share .cardimg { box-shadow: 0 24px 60px -30px rgba(20,28,80,0.45); }
+/* the attack reactor and explainers stay dark "instrument screens" in both themes */
+:root[data-theme='light'] .reactor-wrap { background: #05060c; border-color: #05060c; }
+:root[data-theme='light'] .explain canvas, :root[data-theme='light'] .anatomy canvas { background: #0a0c18; border-radius: 12px; }
+:root[data-theme='light'] .anatomy canvas { padding: 0; }
+:root[data-theme='light'] .skeleton { background: linear-gradient(90deg, rgba(20,28,80,0.04), rgba(11,152,176,0.1), rgba(20,28,80,0.04)); background-size: 200% 100%; }
+html { transition: background-color 0.3s; }

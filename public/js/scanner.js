@@ -1,5 +1,6 @@
 import { $, esc, short, usd, num, pct, pctClass, fitCanvas, countUp, clamp, easeOut, untilDeadline } from './util.js';
 import { scan } from './api.js';
+import { ink } from './theme.js';
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 let anims = [];
@@ -118,8 +119,9 @@ function ring(canvas, verdict) {
     const p = easeOut(clamp((now - start) / 1400)) * target;
     const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.4;
     ctx.clearRect(0, 0, w, h);
+    const k = ink();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.strokeStyle = k.track;
     ctx.lineWidth = 12;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = color;
@@ -137,13 +139,13 @@ function ring(canvas, verdict) {
       ctx.stroke();
     }
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#e8ecff';
+    ctx.fillStyle = k.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 28px Geist, sans-serif';
+    ctx.font = '600 28px Geist, sans-serif';
     ctx.fillText(`${Math.round(p * 100)}%`, cx, cy - 4);
     ctx.font = '500 9px Geist Mono, monospace';
-    ctx.fillStyle = '#8a93b8';
+    ctx.fillStyle = k.muted;
     ctx.fillText('EXPOSURE', cx, cy + 18);
     requestAnimationFrame(frame);
   };

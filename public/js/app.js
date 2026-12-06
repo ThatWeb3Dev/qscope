@@ -7,6 +7,7 @@ import { initFud, onShowFud } from './fud.js';
 import { paintHud } from './state.js';
 import { renderHood } from './api.js';
 import { isMuted, toggleMute } from './audio.js';
+import { applyTheme, toggleTheme, isLight } from './theme.js';
 
 const TABS = ['raid', 'scan', 'roadmap', 'fud'];
 
@@ -33,6 +34,8 @@ function clock() {
   $('#qdayChip').textContent = `${u.d}d ${String(u.h).padStart(2, '0')}h ${String(u.m).padStart(2, '0')}m`;
 }
 
+applyTheme(isLight() ? 'light' : 'dark');
+$('#themeBtn').addEventListener('click', toggleTheme);
 $('#soundBtn').textContent = isMuted() ? '🔇' : '🔊';
 $('#soundBtn').addEventListener('click', () => { $('#soundBtn').textContent = toggleMute() ? '🔇' : '🔊'; });
 $('#hoodBtn').addEventListener('click', () => { renderHood(); $('#drawer').classList.add('open'); });

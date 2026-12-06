@@ -1,5 +1,6 @@
 import { $, esc, usd, pct, pctClass, fitCanvas, clamp, easeOut, untilDeadline } from './util.js';
 import { market } from './api.js';
+import { ink } from './theme.js';
 
 let loaded = false;
 
@@ -100,6 +101,7 @@ function animateGauge(canvas, value) {
     const v = value * k;
     const cx = w / 2, cy = h * 0.92, r = Math.min(w / 2, h) * 0.82;
     ctx.clearRect(0, 0, w, h);
+    const ik = ink();
     const segs = [['#f0782f', 25], ['#ff9b5a', 45], ['#ffc24b', 55], ['#9be36b', 75], ['#38ffb0', 100]];
     let from = 0;
     ctx.lineCap = 'butt';
@@ -115,7 +117,7 @@ function animateGauge(canvas, value) {
     ctx.globalAlpha = 1;
     for (let i = 0; i <= 10; i++) {
       const a = Math.PI + (i / 10) * Math.PI;
-      ctx.strokeStyle = 'rgba(232,236,255,0.35)';
+      ctx.strokeStyle = ik.tick;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78);
@@ -123,7 +125,7 @@ function animateGauge(canvas, value) {
       ctx.stroke();
     }
     const a = Math.PI + (v / 100) * Math.PI;
-    ctx.strokeStyle = '#e8ecff';
+    ctx.strokeStyle = ik.text;
     ctx.shadowColor = fgColor(value);
     ctx.shadowBlur = 18;
     ctx.lineWidth = 4;
@@ -133,12 +135,12 @@ function animateGauge(canvas, value) {
     ctx.lineTo(cx + Math.cos(a) * r * 0.68, cy + Math.sin(a) * r * 0.68);
     ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#e8ecff';
+    ctx.fillStyle = ik.text;
     ctx.beginPath();
     ctx.arc(cx, cy, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.font = '600 11px Geist Mono, monospace';
-    ctx.fillStyle = '#8a93b8';
+    ctx.fillStyle = ik.muted;
     ctx.textAlign = 'left';
     ctx.fillText('FEAR', cx - r, cy + 16);
     ctx.textAlign = 'right';
@@ -146,4 +148,5 @@ function animateGauge(canvas, value) {
     if (k < 1) requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  addEventListener('qs-theme', () => requestAnimationFrame(frame));
 }

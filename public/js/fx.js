@@ -1,8 +1,15 @@
 import { fitCanvas } from './util.js';
+import { isLight } from './theme.js';
 
 // ---------- Background: light streaks that react to the cursor ----------
 // Horizontal beams of violet, teal and green light drift across the page. Beams near the pointer
 // bend toward it, speed up and brighten, and a soft green glow follows the cursor.
+const PALETTE_LIGHT = [
+  ['124,72,230', '160,120,255'],
+  ['18,150,160', '60,190,200'],
+  ['28,160,100', '70,200,140'],
+  ['60,110,220', '110,150,255'],
+];
 const PALETTE = [
   ['184,107,255', '230,200,255'], // violet
   ['95,214,208', '210,255,250'], // teal
@@ -42,6 +49,7 @@ export function startField() {
     last = t;
     const { ctx, w, h } = fitCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
+    const light = isLight();
     mouse.x += (mouse.tx - mouse.x) * 0.035;
     mouse.y += (mouse.ty - mouse.y) * 0.035;
     mouse.active += (mouse.target - mouse.active) * 0.03;
@@ -55,7 +63,7 @@ export function startField() {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
     for (let i = 0; i < streaks.length; i++) {
       const s = streaks[i];
       const baseY = s.y * h + Math.sin(t / 5200 + s.phase) * 4;
@@ -65,8 +73,9 @@ export function startField() {
 
       const x1 = s.x * w, x2 = (s.x + s.len) * w;
       const pull = (mouse.y - baseY) * 0.12 * near;
-      const a = Math.min(0.55, s.alpha * (1 + near * 0.5));
-      const [c, core] = s.col;
+      const a = Math.min(0.55, s.alpha * (1 + near * 0.5)) * (light ? 0.55 : 1);
+      const idx = PALETTE.indexOf(s.col);
+      const [c, core] = light ? PALETTE_LIGHT[idx] : s.col;
 
       const grad = ctx.createLinearGradient(x1, 0, x2, 0);
       grad.addColorStop(0, `rgba(${c},0)`);
