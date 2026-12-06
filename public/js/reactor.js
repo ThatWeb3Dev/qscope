@@ -434,7 +434,7 @@ export class Reactor {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = C.pink;
     ctx.font = `700 ${R * 0.085}px Geist, sans-serif`;
-    ctx.fillText('PRIVATE KEY RECOVERED', cx, cy - bh * 0.2);
+    ctx.fillText('KEY EXPOSED · SIMULATED', cx, cy - bh * 0.2);
     // scramble that settles into a redacted key
     const seed = this.pubHex || '';
     let s = '';
@@ -448,7 +448,7 @@ export class Reactor {
     ctx.fillText(`k = ${s}`, cx, cy + bh * 0.2);
     ctx.font = `500 ${R * 0.034}px Geist Mono, monospace`;
     ctx.fillStyle = C.amber;
-    ctx.fillText('SIMULATED · NO REAL KEY IS COMPUTED OR STORED', cx, cy + bh * 0.42 + R * 0.05);
+    ctx.fillText('NO REAL KEY IS COMPUTED · NOTHING MOVES', cx, cy + bh * 0.42 + R * 0.05);
     ctx.restore();
   }
 
@@ -538,7 +538,7 @@ export class Reactor {
     ctx.textBaseline = 'middle';
     ctx.font = `500 ${R * 0.038}px Geist Mono, monospace`;
     ctx.fillStyle = C.cyan;
-    ctx.fillText('SIM VAULT', vx, vy - vh * 0.22);
+    ctx.fillText('VALUE AT RISK', vx, vy - vh * 0.22);
     ctx.font = `700 ${R * 0.085}px Geist, sans-serif`;
     ctx.fillStyle = C.text;
     ctx.fillText('$' + this.vaultShown.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }), vx, vy + vh * 0.14);

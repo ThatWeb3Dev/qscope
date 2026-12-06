@@ -2,11 +2,11 @@
 
 **See Solana through quantum eyes.**
 
-Qscope is a Q-Day simulator and post-quantum scanner for Solana. Paste any address and Qscope plays the quantum attacker: it reads the account from mainnet, checks whether a private key exists behind it, runs an animated Shor's-algorithm attack, and prices the "loot" live with the CoinMarketCap API. Wallets that have no Ed25519 key (programs, PDAs, post-quantum vaults) block the attack.
+Qscope is a post-quantum scanner for Solana. A Q-Day simulation is the hook that gets people to scan. Paste any address and Qscope plays the quantum attacker: it reads the account from mainnet, checks whether a private key exists behind it, runs an animated Shor's-algorithm attack, and prices the "loot" live with the CoinMarketCap API. Wallets that have no Ed25519 key (programs, PDAs, post-quantum vaults) block the attack.
 
 Every run ends with a share card and a reminder of the real timeline: Solana says assets are safe today against known attacks, and targets post-quantum asset security on mainnet by 31 March 2027.
 
-> Simulation only. No funds move, no keys are computed, and the app only reads public on-chain data.
+> Simulation only. Qscope never asks you to connect a wallet or sign anything. No funds move, no keys are computed, and it only reads public on-chain data.
 
 Track: **Data and Visualisation** · Built for the CoinMarketCap "Build with CMC" API Hackathon, Round 2 (#BuildwithCMC)
 
@@ -14,7 +14,7 @@ Track: **Data and Visualisation** · Built for the CoinMarketCap "Build with CMC
 
 | Tab | What you get |
 | --- | --- |
-| **Raid** | Paste a wallet → target lock → public key extraction → Shor's algorithm on a 260-qubit lattice → key "recovered" → tokens fly into your sim vault, priced by CMC. Quantum Points, ranks, raid log, and a 1200×630 share card (Post on X / Copy image / Download). |
+| **Q-Day Sim** | Paste a wallet → target lock → public key extraction → Shor's algorithm on a 260-qubit lattice → key exposed (simulated) → holdings tallied as value at risk, priced by CMC. Every run ends with "Is your wallet ready? Scan + protect". Quantum Points, ranks, raid log, and a 1200×630 share card (Post on X / Copy image / Download). |
 | **Scanner** | Full report for any address: exposure ring, Ed25519 curve check, account owner, checklist, value at risk, holdings table with CMC prices and 24h change, and what to do next. |
 | **Exposure Map** | Squarified treemap of the whole Solana ecosystem from CMC: tile size = market cap, colour = 24h or 7d change, Top 25/50/100, a toggle to hide SOL and stablecoins, hover details and click-through to CoinMarketCap. Headline shows the total value secured by Ed25519 signatures today. |
 | **Roadmap** | Live countdown to 31 Mar 2027, animated explainers (elliptic curve vs hash chain vs lattice), and the dated Solana post-quantum timeline. |

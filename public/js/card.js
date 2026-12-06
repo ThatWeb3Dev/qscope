@@ -95,7 +95,7 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   // main text
   ctx.fillStyle = '#e8ecff';
   ctx.font = '600 40px Geist, sans-serif';
-  ctx.fillText(exposed ? 'I cracked' : 'I tried to crack', 64, 178);
+  ctx.fillText(exposed ? 'At risk on Q-Day' : 'Q-Day attack', 64, 178);
 
   const big = exposed ? formatBig(totalUsd) : 'Shield held';
   let size = 112;
@@ -113,7 +113,7 @@ export async function makeCard({ outcome, totalUsd, address, assets = [], rank, 
   const y2 = 178 + size + 62;
   ctx.fillStyle = '#c3cbef';
   ctx.font = '500 26px Geist Mono, monospace';
-  ctx.fillText(exposed ? `from ${short(address, 4)}` : `${short(address, 4)} · ${kind || 'no curve key'}`, 64, y2);
+  ctx.fillText(exposed ? `in ${short(address, 4)}` : `${short(address, 4)} · ${kind || 'no curve key'}`, 64, y2);
 
   // token pills
   let px = 64;

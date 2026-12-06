@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Qscope · See Solana through quantum eyes</title>
+  <title>Qscope · Q-Day simulator and post-quantum scanner for Solana</title>
   <meta name="description" content="Paste any Solana wallet and run a Q-Day attack simulation. A post-quantum scanner for Solana, priced live with the CoinMarketCap API." />
-  <meta property="og:title" content="Qscope · Crack it before Q-Day does" />
+  <meta property="og:title" content="Qscope · Run a Q-Day attack. See who survives." />
   <meta property="og:description" content="Q-Day simulator and post-quantum scanner for Solana. Powered by the CoinMarketCap API." />
   <meta name="theme-color" content="#04050a" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
@@ -33,7 +33,7 @@
       <span class="brand-text"><span class="name">Qscope</span><span class="tag">See Solana through quantum eyes</span></span>
     </a>
     <nav class="tabs" role="tablist">
-      <button data-go="raid" class="active">⚛ Raid</button>
+      <button data-go="raid" class="active">⚛ Q-Day Sim</button>
       <button data-go="scan">Scanner</button>
       <button data-go="map">Exposure Map</button>
       <button data-go="roadmap">Roadmap</button>
@@ -52,14 +52,14 @@
     <section class="tab active" id="tab-raid">
       <div class="hero">
         <p class="eyebrow">Q-Day simulator<span class="sep">/</span>Solana mainnet<span class="sep">/</span>read-only</p>
-        <h1>Paste any Solana wallet.<br /><span class="grad">Crack it before <span style="white-space:nowrap">Q-Day</span> does.</span></h1>
-        <p class="sub">Every normal Solana address is an Ed25519 public key, out in the open. Qscope plays the quantum attacker: it runs a simulated Shor attack, prices the loot live with CoinMarketCap, and shows which wallets would survive.</p>
+        <h1>Run a <span style="white-space:nowrap">Q-Day</span> attack on any wallet.<br /><span class="grad">See who survives.</span></h1>
+        <p class="sub">Every normal Solana address is an Ed25519 public key, out in the open. Qscope simulates what a future quantum computer could do to it, prices the value at risk live with CoinMarketCap, and shows how Solana’s 2027 upgrade protects it.</p>
         <form class="target" id="raidForm" autocomplete="off">
           <span class="crosshair" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
           </span>
-          <input id="raidInput" spellcheck="false" placeholder="Paste a Solana wallet address…" aria-label="Solana address" />
-          <button class="btn danger" id="raidBtn" type="submit">Launch Q-attack ⚛</button>
+          <input id="raidInput" spellcheck="false" placeholder="Paste your wallet, or any Solana address…" aria-label="Solana address" />
+          <button class="btn danger" id="raidBtn" type="submit">Run Q-Day sim ⚛</button>
         </form>
         <div class="err" id="raidErr"></div>
         <div class="quick">
@@ -68,7 +68,8 @@
           <button type="button" data-addr="JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4">Jupiter Program</button>
           <button type="button" id="pasteBtn">📋 Paste from clipboard</button>
         </div>
-        <p class="disclaimer">SIMULATION ONLY · NO FUNDS MOVE · USES PUBLIC ON-CHAIN DATA</p>
+        <p class="disclaimer">SIMULATION ONLY · READ-ONLY PUBLIC DATA · NO FUNDS MOVE</p>
+        <p class="trust">🔒 Qscope never asks you to connect a wallet or sign anything.</p>
       </div>
 
       <div class="arena" id="arena" hidden>
@@ -201,7 +202,7 @@
 
   <footer>
     <div class="cmc">Market data: <b>CoinMarketCap API</b> <span class="modebadge" id="modeBadge">…</span> · Chain data: Solana RPC</div>
-    <div>Qscope is a simulation and education tool. No funds are moved and no keys are recovered. Built for #BuildwithCMC.</div>
+    <div>Qscope is a simulation and education tool. It only reads public data: no wallet connection, no signatures, no funds moved, no keys computed. Built for #BuildwithCMC.</div>
     <button class="btn ghost small" id="hoodBtn" type="button">⚙ Under the hood</button>
   </footer>
 

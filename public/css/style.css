@@ -89,7 +89,7 @@ h1, h2, h3 { letter-spacing: -0.035em; margin: 0; font-weight: 500; }
 
 /* ---------- Raid hero ---------- */
 .hero { text-align: center; padding: 70px 0 34px; }
-.hero h1 { font-size: clamp(40px, 6.4vw, 84px); line-height: 1.02; font-weight: 500; }
+.hero h1 { font-size: clamp(38px, 5.6vw, 72px); line-height: 1.02; font-weight: 500; }
 .hero .sub { max-width: 640px; margin: 22px auto 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
 
 .target {
@@ -444,3 +444,7 @@ html { transition: background-color 0.3s; }
 .tt-f { margin-top: 8px; font-size: 11px; color: var(--muted); }
 .map-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 16px; }
 @media (max-width: 960px) { .map-stats { grid-template-columns: 1fr 1fr; } .legend { margin-left: 0; } #treemap { height: 520px; } }
+
+.trust { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.btn.protect { width: 100%; padding: 14px 18px; font-size: 15px; background: linear-gradient(92deg, var(--green), #49f2ff); color: #05140e; box-shadow: 0 10px 30px -10px rgba(56,255,176,0.6); }
+:root[data-theme='light'] .btn.protect { color: #fff; background: linear-gradient(92deg, #0c9a6a, #0b98b0); }

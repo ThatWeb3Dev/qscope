@@ -153,8 +153,8 @@ async function launch(address, go) {
 
 async function exposedRun(data) {
   if (!skip) await wait(600);
-  log('period found → discrete log solved', 'bad');
-  tag('KEY RECOVERED', '#f0782f');
+  log('period found → in theory, the private key is now derivable', 'bad');
+  tag('KEY EXPOSED · SIMULATED', '#f0782f');
   reactor.setPhase('key', 1300);
   flash('rgba(240,120,47,0.35)');
   sfx.crack();
@@ -162,18 +162,18 @@ async function exposedRun(data) {
   prog(0.72);
   await wait(1300);
 
-  tag('DRAINING · SIMULATED', '#f0782f');
+  tag('MEASURING EXPOSURE', '#f0782f');
   reactor.setPhase('drain', 2900);
-  log(`moving ${data.assets.length} asset${data.assets.length === 1 ? '' : 's'} to sim vault (nothing really moves)`, 'warn');
+  log(`tallying ${data.assets.length} asset${data.assets.length === 1 ? '' : 's'} at risk (read-only, nothing moves)`, 'warn');
   await wait(2900);
   reactor.finishDrain(data.totalUsd);
   reactor.setPhase('done-exposed', 1);
   prog(1);
-  log(`loot: <span class="hi">${usd(data.totalUsd)}</span> · ${data.unpricedCount ? `${data.unpricedCount} unlisted token(s) not valued` : 'all holdings priced'}`, 'ok');
+  log(`value at risk: <span class="hi">${usd(data.totalUsd)}</span> · ${data.unpricedCount ? `${data.unpricedCount} unlisted token(s) not valued` : 'all holdings priced'}`, 'ok');
   sfx.win();
   const r = $('#reactor').getBoundingClientRect();
   burst(r.left + r.width / 2, r.top + r.height * 0.8, { count: 120 });
-  tag('RAID COMPLETE', '#49f2ff');
+  tag('SIMULATION COMPLETE', '#49f2ff');
 }
 
 async function shieldedRun(data) {
@@ -207,10 +207,10 @@ async function showResult(data, go) {
   $('#result').innerHTML = `
     <div class="result">
       <div class="panel loot ${exposed ? 'exposed' : 'shielded'}">
-        <div class="label">${exposed ? 'Simulated loot' : 'Attack failed'}</div>
+        <div class="label">${exposed ? 'Value at risk on Q-Day · simulated' : 'Attack failed'}</div>
         <div class="amount" id="lootAmt">${exposed ? '$0.00' : 'Shield held 🛡'}</div>
-        <div class="from">${exposed ? `cracked from <b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}` : `<b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}`}</div>
-        ${exposed ? `<div class="assets">${top.length ? top.map(assetRow).join('') : '<div class="muted">Empty wallet. Nothing to take, but its key is exposed all the same.</div>'}</div>` : `<p class="muted" style="margin-top:16px;line-height:1.55">${esc(data.why)}<br/><span>${esc(data.note || '')}</span></p>`}
+        <div class="from">${exposed ? `exposed in <b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}` : `<b>${esc(short(data.address, 6))}</b> · ${esc(data.title)}`}</div>
+        ${exposed ? `<div class="assets">${top.length ? top.map(assetRow).join('') : '<div class="muted">Empty wallet. Nothing at risk right now, but its key is exposed all the same.</div>'}</div>` : `<p class="muted" style="margin-top:16px;line-height:1.55">${esc(data.why)}<br/><span>${esc(data.note || '')}</span></p>`}
         <div class="rankbox">
           <div class="row"><span>+${num(points)} QP · total ${num(r.after)}</span><b>${esc(rank.name)}</b></div>
           <div class="bar"><i id="rankBar"></i></div>
@@ -219,6 +219,7 @@ async function showResult(data, go) {
         <div class="calm">Relax: this is a simulation. Solana says assets are <b>safe today against known attacks</b>, and targets post-quantum protection on mainnet by <b>31 Mar 2027</b>. <a data-go="roadmap">See how →</a></div>
       </div>
       <div class="panel share">
+        <button class="btn protect" id="protectBtn">Is your wallet ready? Scan + protect →</button>
         <h3>Your share card</h3>
         <img class="cardimg" id="cardImg" alt="Qscope share card" />
         <div class="actions">
@@ -226,7 +227,7 @@ async function showResult(data, go) {
           <button class="btn ghost small" id="copyCard">Copy image</button>
           <button class="btn ghost small" id="dlCard">Download PNG</button>
           <button class="btn ghost small" id="scanThis">Full scan report</button>
-          <button class="btn ghost small" id="again">Raid another ⚛</button>
+          <button class="btn ghost small" id="again">Test another wallet ⚛</button>
         </div>
         <div class="hint">Tip: copy the image, then paste it into your post. The address stays shortened.</div>
       </div>
@@ -242,8 +243,8 @@ async function showResult(data, go) {
   $('#cardImg').src = card.toDataURL('image/png');
 
   const text = exposed
-    ? `I just cracked ${usd(data.totalUsd)} from ${short(data.address, 4)} in a Q-Day simulation ⚛️\n\nEvery normal Solana address is a public key. Is yours ready for post-quantum?\n\nTry Qscope 👉 ${location.origin}\n#BuildwithCMC #Solana`
-    : `I tried to crack ${short(data.address, 4)} in a Q-Day simulation… the quantum shield held 🛡️\n\nSolana goes post-quantum by 31 Mar 2027. Test any wallet on Qscope 👉 ${location.origin}\n#BuildwithCMC #Solana`;
+    ? `I ran a Q-Day simulation on ${short(data.address, 4)}: ${usd(data.totalUsd)} would be at risk ⚛️\n\nEvery normal Solana address is a public key. Solana goes post-quantum by 31 Mar 2027. Is your wallet ready?\n\nTry Qscope 👉 ${location.origin}\n#BuildwithCMC #Solana`
+    : `I ran a Q-Day simulation on ${short(data.address, 4)}… the quantum shield held 🛡️\n\nSolana goes post-quantum by 31 Mar 2027. Test any wallet on Qscope 👉 ${location.origin}\n#BuildwithCMC #Solana`;
   $('#postX').onclick = () => window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   $('#dlCard').onclick = () => {
     const a = document.createElement('a');
@@ -261,6 +262,7 @@ async function showResult(data, go) {
       }
     });
   $('#scanThis').onclick = () => go('scan', data.address);
+  $('#protectBtn').onclick = () => go('scan', data.address);
   $('#again').onclick = () => {
     $('#raidInput').value = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -282,7 +284,7 @@ function renderHistory() {
   const h = getHistory();
   $('#history').hidden = !h.length;
   $('#historyList').innerHTML = h
-    .map((e) => `<li><span>${esc(short(e.address, 5))} · ${e.outcome === 'exposed' ? '<span class="down">cracked</span>' : '<span class="up">shield held</span>'}</span><b>${e.outcome === 'exposed' ? usd(e.usd) : '—'} · +${num(e.points)} QP</b></li>`)
+    .map((e) => `<li><span>${esc(short(e.address, 5))} · ${e.outcome === 'exposed' ? '<span class="down">exposed</span>' : '<span class="up">shield held</span>'}</span><b>${e.outcome === 'exposed' ? usd(e.usd) : '—'} · +${num(e.points)} QP</b></li>`)
     .join('');
 }
 
