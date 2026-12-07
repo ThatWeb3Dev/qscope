@@ -38,8 +38,10 @@ export async function GET(request) {
     }
   }
 
-  // Stablecoins are included on purpose: they are held in Ed25519-keyed accounts like everything else.
-  coins = coins.filter((c) => c.mcap > 0).sort((a, b) => b.mcap - a.mcap);
+  // CMC's category also lists assets that merely have a Solana presence (XRP, DOGE…), whose market cap
+  // lives on other chains. Keep SOL and tokens whose platform is Solana, so the total is value on Solana.
+  // Stablecoins stay in on purpose: they sit in Ed25519-keyed accounts like everything else.
+  coins = coins.filter((c) => c.mcap > 0 && (c.slug === 'solana' || c.platform === 'solana')).sort((a, b) => b.mcap - a.mcap);
   const top = coins.slice(0, limit);
 
   return json({
@@ -67,6 +69,7 @@ function shape(c) {
     change24h: q.percent_change_24h ?? null,
     change7d: q.percent_change_7d ?? null,
     volume24h: q.volume_24h ?? null,
+    platform: c.platform?.slug || null,
     logo: logoUrl(c.id),
   };
 }
