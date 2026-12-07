@@ -1,6 +1,8 @@
 # Qscope
 
-**Post-quantum scanner for Solana.** Paste any Solana address and Qscope tells you whether a future quantum computer could reach it, what is at stake (priced live by the CoinMarketCap API), and where Solana's post-quantum upgrade stands.
+**Post-quantum scanner for Solana.** Live at https://qscope.site · X: [@QscopeScan](https://x.com/QscopeScan)
+
+ Paste any Solana address and Qscope tells you whether a future quantum computer could reach it, what is at stake (priced live by the CoinMarketCap API), and where Solana's post-quantum upgrade stands.
 
 Read-only: Qscope never asks you to connect a wallet or sign anything.
 

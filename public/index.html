@@ -8,6 +8,8 @@
   <meta property="og:title" content="Qscope · Post-quantum scanner for Solana" />
   <meta property="og:description" content="Is your Solana wallet ready for Q-Day? Read-only scanner, live CoinMarketCap data, no wallet connection." />
   <meta name="theme-color" content="#121211" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@QscopeScan" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
@@ -41,6 +43,7 @@
       <select class="ctl" id="currency" aria-label="Currency">
         <option>USD</option><option>INR</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AED</option><option>SGD</option>
       </select>
+      <a class="ctl icon" href="https://x.com/QscopeScan" target="_blank" rel="noopener" aria-label="Qscope on X (@QscopeScan)" title="Follow @QscopeScan on X"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.78L17.75 3zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43z"/></svg></a>
       <button class="ctl icon" id="themeBtn" aria-label="Toggle light and dark mode">◐</button>
     </div>
   </header>
@@ -141,7 +144,7 @@
   <footer>
     <span>Market data: CoinMarketCap API<span class="mode" id="modeBadge">…</span> · Chain data: Solana RPC</span>
     <span>Qscope reads public data only. No wallet connection, no signatures, no funds moved. Built for #BuildwithCMC.</span>
-    <button class="btn ghost sm" id="hoodBtn" type="button">API calls</button>
+    <span style="display:flex;gap:8px;align-items:center"><a class="btn ghost sm" href="https://x.com/QscopeScan" target="_blank" rel="noopener" style="text-decoration:none">Follow @QscopeScan ↗</a><button class="btn ghost sm" id="hoodBtn" type="button">API calls</button></span>
   </footer>
 
   <div class="scrim" id="scrim"></div>
